@@ -1,6 +1,7 @@
 <?php namespace Quivi\Poi\Models;
 
 use Carbon\Carbon;
+use Db;
 use Model;
 use System\Classes\MediaLibrary;
 use Yaml;
@@ -36,12 +37,14 @@ class Story extends Model
     ];
 
     public $rules = [
-        'poi_id' => 'required|unique:quivi_poi_stories,poi_id',
+        // Optional: a sheet without POI stays in the backend, not visible in the app
+        'poi_id' => 'nullable|unique:quivi_poi_stories,poi_id',
         'title' => 'required|max:255',
         'slug' => ['max:255', 'regex:/^[a-z0-9-]+$/', 'unique:quivi_poi_stories'],
         'author' => 'max:255',
         'sources.*.url' => 'nullable|url',
         'photo_sources.*.url' => 'nullable|url',
+        'content.*.images.*.credit_url' => 'nullable|url',
     ];
 
     public $attributeNames = [
@@ -51,6 +54,7 @@ class Story extends Model
         'author' => 'Autore',
         'sources.*.url' => 'URL della fonte',
         'photo_sources.*.url' => 'URL della fonte fotografica',
+        'content.*.images.*.credit_url' => 'Link del credit (galleria)',
     ];
 
     public $customMessages = [
@@ -62,6 +66,25 @@ class Story extends Model
         'poi' => [Poi::class],
     ];
 
+    public $belongsToMany = [
+        'tags' => [Tag::class, 'table' => 'quivi_poi_stories_tags', 'key' => 'story_id', 'otherKey' => 'tag_id', 'order' => 'name'],
+    ];
+
+    public function __construct(array $attributes = [])
+    {
+        parent::__construct($attributes);
+
+        // Tags are saved through the pivot table, after the sheet itself: a change
+        // of tags alone doesn't touch the sheet's columns, so afterSave misses it.
+        $touchOnTags = function ($relationName) {
+            if ($relationName === 'tags' && $this->is_published) {
+                static::touchPois([$this->poi_id]);
+            }
+        };
+        $this->bindEvent('model.relation.afterAttach', $touchOnTags);
+        $this->bindEvent('model.relation.afterDetach', $touchOnTags);
+    }
+
     public function beforeSave()
     {
         if (!$this->slug) {
@@ -70,6 +93,52 @@ class Story extends Model
 
         if ($this->is_published && !$this->published_at) {
             $this->published_at = Carbon::now();
+        }
+    }
+
+    /**
+     * Updates quivi_poi_pois.story_updated_at when the change is visible in the
+     * API (the "story" of the POI detail): edits of a draft are not.
+     */
+    public function afterSave()
+    {
+        if (!$this->wasRecentlyCreated && !$this->wasChanged()) {
+            return; // saved without changes
+        }
+
+        $wasPublished = (bool) $this->getOriginal('is_published');
+        if (!$this->is_published && !$wasPublished) {
+            return;
+        }
+
+        $poiIds = [$this->poi_id];
+
+        // Moved to another POI: the old one loses its sheet
+        $oldPoiId = $this->getOriginal('poi_id');
+        if ($wasPublished && $oldPoiId && (int) $oldPoiId !== (int) $this->poi_id) {
+            $poiIds[] = $oldPoiId;
+        }
+
+        static::touchPois($poiIds);
+    }
+
+    public function afterDelete()
+    {
+        if ($this->is_published) {
+            static::touchPois([$this->poi_id]);
+        }
+    }
+
+    /**
+     * Sets quivi_poi_pois.story_updated_at to now. Query builder on purpose:
+     * saving the Poi model would also change its updated_at and run its validation.
+     */
+    public static function touchPois(array $poiIds)
+    {
+        $poiIds = array_values(array_unique(array_filter(array_map('intval', $poiIds))));
+
+        if ($poiIds) {
+            Db::table('quivi_poi_pois')->whereIn('id', $poiIds)->update(['story_updated_at' => Carbon::now()]);
         }
     }
 
@@ -113,6 +182,9 @@ class Story extends Model
             'abstract' => static::apiText($this->abstract),
             'cover_image_url' => static::mediaUrl($this->cover_image),
             'cover_caption' => static::apiText($this->cover_caption),
+            'tags' => $this->tags->map(function ($tag) {
+                return ['name' => $tag->name, 'slug' => $tag->slug];
+            })->values()->all(),
             'blocks' => static::apiBlocks($this->content),
             'sources' => static::apiLinks($this->sources),
             'photo_sources' => static::apiLinks($this->photo_sources),
@@ -186,16 +258,18 @@ class Story extends Model
     }
 
     /**
-     * [{label, url}] without empty rows.
+     * [{label, url}] without empty rows. A source may have no URL (e.g. a book,
+     * or a photographer's name).
      */
     public static function apiLinks($links)
     {
         $result = [];
 
         foreach ((array) $links as $link) {
+            $label = static::apiText($link['label'] ?? null);
             $url = static::apiText($link['url'] ?? null);
-            if ($url) {
-                $result[] = ['label' => static::apiText($link['label'] ?? null), 'url' => $url];
+            if ($label || $url) {
+                $result[] = ['label' => $label, 'url' => $url];
             }
         }
 

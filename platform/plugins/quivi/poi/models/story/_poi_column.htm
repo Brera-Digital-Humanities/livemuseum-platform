@@ -1,0 +1,14 @@
+<?php
+// $value is the POI title selected by the list (relation column): $record->poi here
+// is that string, not the relation.
+$deleted = $record->poi_id && $this->isPoiDeleted($record->poi_id);
+?>
+<?php if ($record->poi_id && $value && !$deleted): ?>
+    <a href="<?= Backend::url('quivi/poi/pois/update/' . (int) $record->poi_id) ?>" title="Apri il POI">
+        #<?= (int) $record->poi_id ?> <?= e($value) ?>
+    </a>
+<?php elseif ($record->poi_id): ?>
+    <span class="text-muted">#<?= (int) $record->poi_id ?> <?= e($value) ?> (POI eliminato)</span>
+<?php else: ?>
+    <span class="text-muted">—</span>
+<?php endif ?>

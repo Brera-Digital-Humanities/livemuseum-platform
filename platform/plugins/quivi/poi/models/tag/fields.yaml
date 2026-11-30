@@ -1,0 +1,12 @@
+fields:
+    name:
+        label: Nome
+        required: true
+        span: left
+    slug:
+        label: Slug
+        span: right
+        preset:
+            field: name
+            type: slug
+        comment: Vuoto = ricavato dal nome.

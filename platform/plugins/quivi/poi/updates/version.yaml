@@ -60,3 +60,15 @@
 1.0.21:
     - 'Add editorial sheets (quivi_poi_stories) and POI links/visit info fields'
     - stories_schema.php
+1.0.22:
+    - 'Add story_updated_at on POIs, updated when their editorial sheet changes'
+    - poi_story_updated_at.php
+1.0.23:
+    - 'Add tags for editorial sheets (quivi_poi_tags, quivi_poi_stories_tags)'
+    - story_tags_schema.php
+1.0.24:
+    - 'Editorial sheets may have no POI'
+    - stories_poi_optional.php
+1.0.25:
+    - 'Import the Explorer posts of the WordPress blog as editorial sheets'
+    - import_wp_explorer_stories.php

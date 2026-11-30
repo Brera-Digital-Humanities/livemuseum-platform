@@ -1,0 +1,17 @@
+name: Tag
+form: $/quivi/poi/models/tag/fields.yaml
+modelClass: Quivi\Poi\Models\Tag
+defaultRedirect: quivi/poi/tags
+
+create:
+    title: Nuovo tag
+    redirect: quivi/poi/tags
+    redirectClose: quivi/poi/tags
+
+update:
+    title: Modifica tag
+    redirect: quivi/poi/tags
+    redirectClose: quivi/poi/tags
+
+flashSave: Tag salvato.
+flashDelete: Tag eliminato e rimosso dalle schede.

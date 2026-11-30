@@ -5,7 +5,9 @@ title: Schede editoriali
 recordUrl: quivi/poi/stories/update/:id
 recordsPerPage: 50
 noRecordsMessage: Nessuna scheda editoriale.
-showCheckboxes: false
+showCheckboxes: true
+deleteMessage: Le schede selezionate sono state eliminate.
+noRecordsDeletedMessage: Nessuna scheda selezionata.
 defaultSort:
     column: updated_at
     direction: desc
@@ -17,6 +19,10 @@ toolbar:
 
 filter:
     scopes:
+        without_poi:
+            label: Senza POI
+            type: checkbox
+            conditions: poi_id is null
         is_published:
             label: Stato
             type: switch

@@ -1,0 +1,187 @@
+{
+    "_comment": "Manual POI choices for posts the automatic matching gets wrong or can't decide. Key: WordPress post ID. poi_id: POI id in the local platform DB (exported as id_opendata), null = leave the sheet without POI. Rule: associate only when it is certain that the sheet is about that POI (not a part of it, a museum inside it or a place next to it); otherwise null. Reviewed on 2026-11-30.",
+    "17199": {
+        "poi_id": 82202,
+        "reason": "Cattedrale di S. Maria Assunta (Parma), not the generic church record"
+    },
+    "15150": {
+        "poi_id": 88774,
+        "reason": "Cattedrale di S. Lorenzo, not the treasury museum or the baptistery"
+    },
+    "15785": {
+        "poi_id": 16820,
+        "reason": "Duomo di Monza = Chiesa di San Giovanni Battista, not the treasury museum"
+    },
+    "19781": {
+        "poi_id": null,
+        "reason": "Monastero di San Paolo (Parma): the POIs are the ex convent and the Camera di San Paolo, not certainly the monastery of the article"
+    },
+    "23535": {
+        "poi_id": 153251,
+        "reason": "Casa Museo Bagatti Valsecchi = Museo Bagatti Valsecchi"
+    },
+    "12559": {
+        "poi_id": 155142,
+        "reason": "Parco Archeologico della Neapolis = Area archeologica della Neapolis"
+    },
+    "18333": {
+        "poi_id": null,
+        "reason": "Sacrario di Redipuglia: only its museum is among the POIs"
+    },
+    "9508": {
+        "poi_id": 155532,
+        "reason": "Museo nazionale delle residenze napoleoniche - Villa di San Martino"
+    },
+    "11794": {
+        "poi_id": null,
+        "reason": "The article is about the Duomo and the Cappella Sistina of Savona: the POI is only the chapel"
+    },
+    "12349": {
+        "poi_id": 131122,
+        "reason": "Castello di Vigoleno, not its theatre"
+    },
+    "12726": {
+        "poi_id": null,
+        "reason": "Palazzo Biscari: the only POI with that name is 60 km from Catania"
+    },
+    "14338": {
+        "poi_id": 33862,
+        "reason": "Duomo di Orvieto = Chiesa di Santa Maria Assunta (the map link in the post is wrong)"
+    },
+    "18367": {
+        "poi_id": 9250,
+        "reason": "Santuario di Monte Grisa"
+    },
+    "23939": {
+        "poi_id": 15414,
+        "reason": "Duomo di Crema = Chiesa di Santa Maria Assunta (the map link in the post is wrong)"
+    },
+    "8960": {
+        "poi_id": 155611,
+        "reason": "Castello Malaspina di Fosdinovo"
+    },
+    "18913": {
+        "poi_id": 36416,
+        "reason": "Sainte Marie Magdaleine = Chiesa di Santa Maria Maddalena, Gressan"
+    },
+    "12513": {
+        "poi_id": null,
+        "reason": "Chiesa vecchia di Baggio: Baggio has the old and the new Sant'Apollinare and the POI is 400 m from the old one"
+    },
+    "27658": {
+        "poi_id": null,
+        "reason": "The article is about an exhibition at the GAM, not about the museum"
+    },
+    "15424": {
+        "poi_id": 153435,
+        "reason": "Casa di Lodovico Pogliaghi = Museo Pogliaghi"
+    },
+    "14336": {
+        "poi_id": null,
+        "reason": "Chiesa di San Donato: two POIs with that name and the post map link points elsewhere"
+    },
+    "16070": {
+        "poi_id": null,
+        "reason": "Sacro Monte di Oropa: the POIs are the sanctuary and its churches, not the Sacro Monte"
+    },
+    "12176": {
+        "poi_id": 128227,
+        "reason": "Villa La Rotonda = Villa Almerico Capra"
+    },
+    "12346": {
+        "poi_id": 155964,
+        "reason": "Castello di Sabbionara d'Avio (FAI)"
+    },
+    "12350": {
+        "poi_id": 155964,
+        "reason": "Castello di Sabbionara d'Avio (FAI)"
+    },
+    "10254": {
+        "poi_id": 153439,
+        "reason": "Villa Menafoglio Litta Panza = Villa e collezione Panza (the map link in the post is wrong)"
+    },
+    "24941": {
+        "poi_id": 131189,
+        "reason": "Labirinto della Masone"
+    },
+    "11623": {
+        "poi_id": 156311,
+        "reason": "Castello Gamba di Chatillon"
+    },
+    "11739": {
+        "poi_id": null,
+        "reason": "Monastero di Torba: only its tower is among the POIs"
+    },
+    "14913": {
+        "poi_id": 156319,
+        "reason": "Castello di Fenis"
+    },
+    "22732": {
+        "poi_id": 135124,
+        "reason": "Villa Brignole Sale Duchessa di Galliera"
+    },
+    "23773": {
+        "poi_id": 152851,
+        "reason": "Villa Hanbury, Ventimiglia"
+    },
+    "15513": {
+        "poi_id": null,
+        "reason": "Rocca di Angera (Rocca Borromea) is not among the POIs"
+    },
+    "19691": {
+        "poi_id": null,
+        "reason": "Santa Maria Antiqua (Foro Romano) is not among the POIs"
+    },
+    "12541": {
+        "poi_id": null,
+        "reason": "Parco di Villa Revoltella is not among the POIs (only the Revoltella museum, elsewhere)"
+    },
+    "14405": {
+        "poi_id": null,
+        "reason": "Museo Vincenzo Vela is in Switzerland"
+    },
+    "27574": {
+        "poi_id": null,
+        "reason": "Fondazione Prada is not among the POIs"
+    },
+    "16419": {
+        "poi_id": null,
+        "reason": "Castello Aragonese d'Ischia: only single parts of it are among the POIs"
+    },
+    "19587": {
+        "poi_id": null,
+        "reason": "Basilica di San Vincenzo a Galliano is not among the POIs"
+    },
+    "16342": {
+        "poi_id": null,
+        "reason": "Basilica di San Vincenzo a Galliano is not among the POIs"
+    },
+    "17454": {
+        "poi_id": null,
+        "reason": "Chiesa rupestre di San Nicola (Mottola) is not among the POIs"
+    },
+    "15023": {
+        "poi_id": null,
+        "reason": "Via Vandelli is a historic road, not a POI"
+    },
+    "25098": {
+        "poi_id": null,
+        "reason": "Rocca di Soncino is not among the POIs"
+    },
+    "22603": {
+        "poi_id": null,
+        "reason": "Memoriale Brion is not among the POIs"
+    },
+    "23368": {
+        "poi_id": null,
+        "reason": "Giardino dei Tarocchi is not among the POIs"
+    },
+    "9650": {
+        "poi_id": null,
+        "reason": "Monastero di San Nicolò l'Arena: the POI is the church next to the monastery"
+    },
+    "15953": {
+        "poi_id": null,
+        "reason": "Riserva naturale incisioni rupestri: the POI is the museum of the reserve"
+    }
+}

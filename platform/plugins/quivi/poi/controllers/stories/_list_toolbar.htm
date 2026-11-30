@@ -2,4 +2,20 @@
     <a href="<?= Backend::url('quivi/poi/stories/create') ?>" class="btn btn-primary wn-icon-plus">
         Nuova scheda editoriale
     </a>
+    <a href="<?= Backend::url('quivi/poi/tags') ?>" class="btn btn-default wn-icon-tags">
+        Gestisci tag
+    </a>
+    <button
+        class="btn btn-danger wn-icon-trash-o"
+        disabled="disabled"
+        onclick="$(this).data('request-data', { checked: $('.control-list').listWidget('getChecked') })"
+        data-request="onDelete"
+        data-request-confirm="Eliminare le schede editoriali selezionate? I POI non vengono toccati."
+        data-trigger-action="enable"
+        data-trigger=".control-list input[type=checkbox]"
+        data-trigger-condition="checked"
+        data-request-success="$(this).prop('disabled', 'disabled')"
+        data-stripe-load-indicator>
+        Elimina selezionati
+    </button>
 </div>

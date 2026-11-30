@@ -21,6 +21,13 @@ class Stories extends Controller
 
     public $requiredPermissions = ['quivi.poi.stories'];
 
+    /**
+     * The form views use the "form-with-sidebar" layout, which brings its own
+     * padding: without this body class the sidebar is shifted up and to the right.
+     * Not set on the list, which needs the default padding.
+     */
+    const FORM_BODY_CLASS = 'compact-container';
+
     public function __construct()
     {
         parent::__construct();
@@ -38,7 +45,38 @@ class Stories extends Controller
             return Redirect::to($this->actionUrl('update', $story->id));
         }
 
+        $this->bodyClass = self::FORM_BODY_CLASS;
+
         return $this->asExtension('FormController')->create();
+    }
+
+    public function update($recordId = null)
+    {
+        $this->bodyClass = self::FORM_BODY_CLASS;
+
+        return $this->asExtension('FormController')->update($recordId);
+    }
+
+    /**
+     * @var array|null Ids of soft-deleted POIs that have a sheet (list column "POI")
+     */
+    protected $deletedPoiIds;
+
+    /**
+     * The list's POI title comes from a subquery that doesn't skip trashed POIs:
+     * the column partial uses this not to link to a deleted POI. One query per list.
+     */
+    protected function isPoiDeleted($poiId)
+    {
+        if ($this->deletedPoiIds === null) {
+            $this->deletedPoiIds = array_flip(\Db::table('quivi_poi_pois as p')
+                ->join('quivi_poi_stories as s', 's.poi_id', '=', 'p.id')
+                ->whereNotNull('p.deleted_at')
+                ->pluck('p.id')
+                ->all());
+        }
+
+        return isset($this->deletedPoiIds[(int) $poiId]);
     }
 
     public function formExtendModel($model)

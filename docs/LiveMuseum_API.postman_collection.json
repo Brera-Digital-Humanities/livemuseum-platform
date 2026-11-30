@@ -2,7 +2,7 @@
   "info": {
     "name": "LiveMuseum API v1",
     "_postman_id": "b3b1c1b5-7b17-4ec3-b0ea-livemuseum-api",
-    "description": "Postman collection for LiveMuseum /api/v1 endpoints: users, real POIs, pictures, comments, profiles and bookmarks. Social data and fields not yet modeled can still use temporary fallback values.",
+    "description": "Postman collection for LiveMuseum /api/v1 endpoints: users, real POIs (with place links and the editorial sheet `story` in the detail), pictures, comments, profiles and bookmarks. Fields not yet modeled (user pictures, counters, some opening details) can still use temporary fallback values.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -748,6 +748,13 @@
                   "  if (json.data.length) {",
                   "    pm.expect(json.data[0]).to.include.keys('id', 'id_opendata', 'type', 'schedaType', 'title', 'fulladdress', 'address', 'region', 'province', 'city', 'zipcode', 'lat', 'lng', 'image_url', 'services');",
                   "  }",
+                  "});",
+                  "pm.test('POIs include place data but no story', function () {",
+                  "  var json = pm.response.json();",
+                  "  if (json.data.length) {",
+                  "    pm.expect(json.data[0]).to.include.keys('social_links', 'related_links', 'external_links', 'opening_days_info', 'opening_hours_info', 'guided_tour_info', 'story_updated_at');",
+                  "    pm.expect(json.data[0]).to.not.have.property('story');",
+                  "  }",
                   "});"
                 ],
                 "type": "text/javascript"
@@ -1237,6 +1244,25 @@
                   "pm.test('POI has culturalSites-compatible fields', function () {",
                   "  var json = pm.response.json();",
                   "  pm.expect(json).to.include.keys('id', 'id_opendata', 'type', 'schedaType', 'title', 'fulladdress', 'address', 'region', 'province', 'city', 'zipcode', 'lat', 'lng', 'image_url', 'services');",
+                  "});",
+                  "pm.test('POI has place data fields', function () {",
+                  "  var json = pm.response.json();",
+                  "  pm.expect(json).to.include.keys('website', 'social_links', 'related_links', 'external_links', 'opening_days_info', 'opening_hours_info', 'tickets_info', 'booking_info', 'guided_tour_info', 'story_updated_at');",
+                  "  pm.expect(json.social_links).to.be.an('array');",
+                  "  pm.expect(json.related_links).to.be.an('array');",
+                  "  pm.expect(json.external_links).to.be.an('array');",
+                  "});",
+                  "pm.test('story is null or a published editorial sheet', function () {",
+                  "  var json = pm.response.json();",
+                  "  pm.expect(json).to.have.property('story');",
+                  "  if (json.story !== null) {",
+                  "    pm.expect(json.story).to.include.keys('id', 'slug', 'title', 'author', 'abstract', 'cover_image_url', 'cover_caption', 'tags', 'blocks', 'sources', 'photo_sources', 'published_at', 'updated_at');",
+                  "    pm.expect(json.story.blocks).to.be.an('array');",
+                  "    pm.expect(json.story.tags).to.be.an('array');",
+                  "    json.story.blocks.forEach(function (block) {",
+                  "      pm.expect(block).to.have.property('type');",
+                  "    });",
+                  "  }",
                   "});"
                 ],
                 "type": "text/javascript"
@@ -1264,7 +1290,7 @@
                 "view"
               ]
             },
-            "description": "POI detail by id or slug. Includes the place data (website, social_links, related_links, external_links, opening_days_info, opening_hours_info, tickets_info, booking_info, guided_tour_info) and `story`: the published editorial sheet ({title, author, abstract, cover_image_url, cover_caption, blocks[], sources, photo_sources}) or null. Block types: heading, paragraph, image, gallery, media_text, quote, table. See docs/api.html."
+            "description": "POI detail by id or slug. Includes the place data (website, social_links, related_links, external_links, opening_days_info, opening_hours_info, tickets_info, booking_info, guided_tour_info) and `story`: the published editorial sheet ({title, author, abstract, cover_image_url, cover_caption, tags[], blocks[], sources, photo_sources}) or null. Every POI object (lists too) has `story_updated_at`: last change of the sheet visible in the API (ISO 8601 or null), to know when to reload the detail. Block types: heading, subheading, paragraph, image, gallery, media_text, quote, table. See docs/api.html."
           },
           "response": []
         },
@@ -1285,6 +1311,25 @@
                   "pm.test('POI has culturalSites-compatible fields', function () {",
                   "  var json = pm.response.json();",
                   "  pm.expect(json).to.include.keys('id', 'id_opendata', 'type', 'schedaType', 'title', 'fulladdress', 'address', 'region', 'province', 'city', 'zipcode', 'lat', 'lng', 'image_url', 'services');",
+                  "});",
+                  "pm.test('POI has place data fields', function () {",
+                  "  var json = pm.response.json();",
+                  "  pm.expect(json).to.include.keys('website', 'social_links', 'related_links', 'external_links', 'opening_days_info', 'opening_hours_info', 'tickets_info', 'booking_info', 'guided_tour_info', 'story_updated_at');",
+                  "  pm.expect(json.social_links).to.be.an('array');",
+                  "  pm.expect(json.related_links).to.be.an('array');",
+                  "  pm.expect(json.external_links).to.be.an('array');",
+                  "});",
+                  "pm.test('story is null or a published editorial sheet', function () {",
+                  "  var json = pm.response.json();",
+                  "  pm.expect(json).to.have.property('story');",
+                  "  if (json.story !== null) {",
+                  "    pm.expect(json.story).to.include.keys('id', 'slug', 'title', 'author', 'abstract', 'cover_image_url', 'cover_caption', 'tags', 'blocks', 'sources', 'photo_sources', 'published_at', 'updated_at');",
+                  "    pm.expect(json.story.blocks).to.be.an('array');",
+                  "    pm.expect(json.story.tags).to.be.an('array');",
+                  "    json.story.blocks.forEach(function (block) {",
+                  "      pm.expect(block).to.have.property('type');",
+                  "    });",
+                  "  }",
                   "});"
                 ],
                 "type": "text/javascript"
@@ -1312,7 +1357,7 @@
                 "view"
               ]
             },
-            "description": "POI detail by id or slug. Includes the place data (website, social_links, related_links, external_links, opening_days_info, opening_hours_info, tickets_info, booking_info, guided_tour_info) and `story`: the published editorial sheet ({title, author, abstract, cover_image_url, cover_caption, blocks[], sources, photo_sources}) or null. Block types: heading, paragraph, image, gallery, media_text, quote, table. See docs/api.html."
+            "description": "POI detail by id or slug. Includes the place data (website, social_links, related_links, external_links, opening_days_info, opening_hours_info, tickets_info, booking_info, guided_tour_info) and `story`: the published editorial sheet ({title, author, abstract, cover_image_url, cover_caption, tags[], blocks[], sources, photo_sources}) or null. Every POI object (lists too) has `story_updated_at`: last change of the sheet visible in the API (ISO 8601 or null), to know when to reload the detail. Block types: heading, subheading, paragraph, image, gallery, media_text, quote, table. See docs/api.html."
           },
           "response": []
         },

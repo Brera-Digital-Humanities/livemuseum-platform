@@ -1,0 +1,39 @@
+<?php Block::put('breadcrumb') ?>
+    <ul>
+        <li><a href="<?= Backend::url('quivi/poi/stories') ?>">Schede editoriali</a></li>
+        <li><a href="<?= Backend::url('quivi/poi/tags') ?>">Tag</a></li>
+        <li><?= e($this->pageTitle) ?></li>
+    </ul>
+<?php Block::endPut() ?>
+
+<?php if (!$this->fatalError): ?>
+
+    <?= Form::open(['class' => 'layout']) ?>
+
+        <div class="layout-row">
+            <?= $this->formRender() ?>
+        </div>
+
+        <div class="form-buttons">
+            <div class="loading-indicator-container">
+                <button
+                    type="submit"
+                    data-request="onSave"
+                    data-request-data="close:1"
+                    data-hotkey="ctrl+s, cmd+s"
+                    data-load-indicator="Salvataggio..."
+                    class="btn btn-primary">
+                    Salva
+                </button>
+                <span class="btn-text">
+                    oppure <a href="<?= Backend::url('quivi/poi/tags') ?>">Annulla</a>
+                </span>
+            </div>
+        </div>
+
+    <?= Form::close() ?>
+
+<?php else: ?>
+    <p class="flash-message static error"><?= e($this->fatalError) ?></p>
+    <p><a href="<?= Backend::url('quivi/poi/tags') ?>" class="btn btn-default">Torna alla lista</a></p>
+<?php endif ?>

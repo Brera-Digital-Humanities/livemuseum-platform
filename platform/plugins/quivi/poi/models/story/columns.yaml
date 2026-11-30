@@ -2,7 +2,7 @@ columns:
     id:
         label: ID
         type: number
-        invisible: true
+        sortable: true
     title:
         label: Titolo
         searchable: true
@@ -11,6 +11,10 @@ columns:
         relation: poi
         select: title
         searchable: true
+        type: partial
+        path: $/quivi/poi/models/story/_poi_column.htm
+        # The cell holds a link to the POI: don't open the sheet when clicking it
+        clickable: false
     poi_city:
         label: Città
         relation: poi

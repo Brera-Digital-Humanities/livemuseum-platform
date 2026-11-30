@@ -1,0 +1,17 @@
+columns:
+    name:
+        label: Nome
+        searchable: true
+        sortable: true
+    slug:
+        label: Slug
+        searchable: true
+    stories_count:
+        label: Schede
+        relation: stories
+        useRelationCount: true
+        sortable: false
+    updated_at:
+        label: Modificato
+        type: datetime
+        invisible: true

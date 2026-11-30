@@ -51,6 +51,8 @@
     <?php Block::endPut() ?>
 
 <?php else: ?>
-    <p class="flash-message static error"><?= e($this->fatalError) ?></p>
-    <p><a href="<?= Backend::url('quivi/poi/stories') ?>" class="btn btn-default">Torna alla lista</a></p>
+    <div class="padded-container">
+        <p class="flash-message static error"><?= e($this->fatalError) ?></p>
+        <p><a href="<?= Backend::url('quivi/poi/stories') ?>" class="btn btn-default">Torna alla lista</a></p>
+    </div>
 <?php endif ?>

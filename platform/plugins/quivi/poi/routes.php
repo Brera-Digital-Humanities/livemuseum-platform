@@ -248,6 +248,7 @@ function lmPoiSelectedColumns($includeRaw = false)
         'source_file',
         'created_at',
         'updated_at',
+        'story_updated_at',
     ];
 
     if ($includeRaw) {
@@ -1649,6 +1650,8 @@ function lmPoiResponse($row, array $options = [])
         'license' => lmPoiText($row->license ?? null),
         'source' => lmPoiText($row->source ?? null),
         'source_file' => lmPoiText($row->source_file ?? null),
+        // Last change of the editorial sheet visible in the detail ("story"), or null
+        'story_updated_at' => !empty($row->story_updated_at) ? date('c', strtotime($row->story_updated_at)) : null,
     ];
 
     $related = $options['related'] ?? 'full';

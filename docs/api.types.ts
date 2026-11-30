@@ -128,6 +128,10 @@ export interface Poi {
   license: string | null
   source: string | null
   source_file: string | null
+  // Last change of the editorial sheet visible in the API (publish, edit while published
+  // including its tags, unpublish, delete, move to another POI); null if never published. ISO 8601.
+  // Compare with a cached detail to know whether to reload /pois/{id}/view.
+  story_updated_at: string | null
   last_picture: Picture | null
   pictures: Picture[]
   likes: { users: User[] }
@@ -150,16 +154,30 @@ export interface Story {
   abstract: string | null          // plain text
   cover_image_url: string | null   // absolute URL
   cover_caption: string | null     // HTML
+  tags: StoryTag[]                 // alphabetical
   blocks: StoryBlock[]             // body, in display order
-  sources: PoiLink[]
-  photo_sources: PoiLink[]
+  sources: StorySource[]
+  photo_sources: StorySource[]  // often just the photographer's name or account
   published_at: string | null      // ISO 8601
   updated_at: string | null        // ISO 8601
+}
+
+// Source of a sheet: a link, or just a name (url null, e.g. a book or a photographer)
+export interface StorySource {
+  label: string | null
+  url: string | null
+}
+
+// Tag of an editorial sheet (like the tags of the old blog)
+export interface StoryTag {
+  name: string
+  slug: string
 }
 
 // Body blocks. Clients should skip unknown `type` values: new block types may be added.
 export type StoryBlock =
   | StoryHeadingBlock
+  | StorySubheadingBlock
   | StoryParagraphBlock
   | StoryImageBlock
   | StoryGalleryBlock
@@ -167,10 +185,16 @@ export type StoryBlock =
   | StoryQuoteBlock
   | StoryTableBlock
 
+// Section title (h2), e.g. "Architettura"
 export interface StoryHeadingBlock {
   type: 'heading'
   text: string | null
-  level: 'h2' | 'h3' | 'h4'
+}
+
+// Title inside a section (h3), e.g. "L'esterno"
+export interface StorySubheadingBlock {
+  type: 'subheading'
+  text: string | null
 }
 
 export interface StoryParagraphBlock {
@@ -189,10 +213,12 @@ export interface StoryImageBlock {
 export interface StoryGalleryBlock {
   type: 'gallery'
   columns: 2 | 3 | 4
-  caption: string | null
+  caption: string | null  // HTML, caption of the whole gallery
   images: {
     image_url: string | null
-    caption: string | null  // plain text
+    credit: string | null      // shown ON the photo (bottom), e.g. "@username"
+    credit_url: string | null  // makes the credit a link, e.g. the author's Instagram profile
+    caption: string | null     // HTML (may contain links), optional, shown below the photo
     alt: string | null
   }[]
 }

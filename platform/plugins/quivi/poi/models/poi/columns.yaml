@@ -23,3 +23,7 @@ columns:
         label: Creato
         type: datetime
         sortable: true
+    source:
+        label: Fonte
+        invisible: true
+        sortable: false

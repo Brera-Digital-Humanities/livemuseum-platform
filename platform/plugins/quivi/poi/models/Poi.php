@@ -108,6 +108,93 @@ class Poi extends Model
         return substr(implode('|', $parts), 0, 255);
     }
 
+    //
+    // Data origin (backend form, tab "Origine dati")
+    //
+
+    const ORIGIN_CSV = 'csv';
+    const ORIGIN_SYNC = 'sync';
+    const ORIGIN_APP = 'app';
+    const ORIGIN_BACKEND = 'backend';
+
+    /**
+     * How the POI was created:
+     * - csv: CSV import from the backend (import_id, see PoiImport);
+     * - app: proposed from the app (POST /api/v1/pois/create);
+     * - sync: open data JSON files imported by `poi:sync` (source, source_file,
+     *   one or more rows in quivi_poi_sources);
+     * - backend: created by hand in the backend (no source).
+     */
+    public function getOriginType()
+    {
+        if ($this->import_id) {
+            return self::ORIGIN_CSV;
+        }
+
+        if ($this->source === 'App' || $this->source_file === 'api/v1/pois/create') {
+            return self::ORIGIN_APP;
+        }
+
+        if ($this->source || $this->source_file || $this->id_opendata) {
+            return self::ORIGIN_SYNC;
+        }
+
+        return self::ORIGIN_BACKEND;
+    }
+
+    public static function originLabels()
+    {
+        return [
+            self::ORIGIN_CSV => 'Importazione CSV',
+            self::ORIGIN_SYNC => 'Sincronizzazione open data',
+            self::ORIGIN_APP => 'Proposto dall\'app',
+            self::ORIGIN_BACKEND => 'Inserito dal backend',
+        ];
+    }
+
+    /**
+     * Records of the open data files merged into this POI by `poi:sync`
+     * (the same place can come from several files or sources).
+     */
+    public function getSyncRecords($limit = 20)
+    {
+        if (!$this->exists) {
+            return collect();
+        }
+
+        return Db::table('quivi_poi_sources')
+            ->where('poi_id', $this->id)
+            ->orderBy('id')
+            ->limit($limit)
+            ->get(['source', 'source_file', 'uri', 'created_at', 'updated_at']);
+    }
+
+    public function countSyncRecords()
+    {
+        return $this->exists ? Db::table('quivi_poi_sources')->where('poi_id', $this->id)->count() : 0;
+    }
+
+    /**
+     * Original record (raw_data) decoded, or null.
+     */
+    public function getRawDataArray()
+    {
+        $raw = $this->attributes['raw_data'] ?? null;
+        $data = is_string($raw) ? json_decode($raw, true) : $raw;
+
+        return is_array($data) ? $data : null;
+    }
+
+    /**
+     * Row of the CSV file the POI was imported from (header = row 1).
+     */
+    public function getCsvRow()
+    {
+        $data = $this->getRawDataArray();
+
+        return isset($data['csv_row']) ? (int) $data['csv_row'] : null;
+    }
+
     public function afterSave()
     {
         static::flushFilterOptionsCache();

@@ -1,0 +1,16 @@
+list: $/quivi/poi/models/tag/columns.yaml
+
+modelClass: Quivi\Poi\Models\Tag
+title: Tag delle schede editoriali
+recordUrl: quivi/poi/tags/update/:id
+recordsPerPage: 100
+noRecordsMessage: Nessun tag. I tag si creano anche direttamente dal campo "Tag" di una scheda.
+showCheckboxes: false
+defaultSort:
+    column: name
+    direction: asc
+
+toolbar:
+    buttons: list_toolbar
+    search:
+        prompt: Cerca tag...

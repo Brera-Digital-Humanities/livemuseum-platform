@@ -77,10 +77,10 @@ secondaryTabs:
         poi:
             label: POI di riferimento
             type: recordfinder
-            required: true
             list: $/quivi/poi/models/poi/columns_finder.yaml
             recordsPerPage: 15
             title: Scegli il POI
+            prompt: Clicca su %s per scegliere il POI
             keyFrom: id
             nameFrom: title
             descriptionFrom: city
@@ -88,22 +88,29 @@ secondaryTabs:
             searchScope: searchBackend
             # Only POIs without a sheet (plus the current one)
             scope: withoutStory
-            comment: Ogni POI può avere una sola scheda editoriale.
+            comment: Ogni POI può avere una sola scheda editoriale. Senza POI la scheda non è visibile nell'app.
         _poi_link:
             type: partial
             path: $/quivi/poi/models/story/_poi_link.htm
         author:
             label: Autore
             comment: Es. "Sofia Gant".
+        tags:
+            label: Tag
+            type: taglist
+            mode: relation
+            nameFrom: name
+            separator: comma
+            customTags: true
+            comment: Scegli tra i tag esistenti o scrivine uno nuovo e premi Invio.
         is_published:
             label: Pubblicata
             type: switch
-            span: left
+            comment: Solo le schede pubblicate sono visibili nell'app.
         published_at:
             label: Data di pubblicazione
             type: datepicker
             mode: datetime
-            span: right
             comment: Vuota = impostata alla prima pubblicazione.
         legacy_url:
             label: Indirizzo sul vecchio blog

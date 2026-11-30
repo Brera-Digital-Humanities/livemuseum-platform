@@ -6,29 +6,29 @@
 # block picker, fields like a normal form.
 #
 # Images are paths in the media library (S3 "media" disk), chosen with mediafinder.
-# Block types come from the blog's "Explorer" posts (headings, paragraphs,
+# Block types come from the blog's "Explorer" posts (headings h2 and subheadings h3, paragraphs,
 # images with caption, galleries, image beside text, quotes, tables). The place
 # data of those posts (links, address, map, opening times) belongs to the POI.
 
 heading:
     name: Titolo
-    description: Titolo di sezione (es. "Storia", "Architettura").
+    description: Titolo di una sezione (es. "Storia", "Architettura").
     icon: icon-header
     fields:
         text:
             label: Titolo
             type: text
-            span: left
             required: true
-        level:
-            label: Livello
-            type: balloon-selector
-            span: right
-            default: h2
-            options:
-                h2: Sezione
-                h3: Sottosezione
-                h4: Paragrafo
+
+subheading:
+    name: Sottotitolo
+    description: Titoletto dentro una sezione (es. "L'esterno", "Il campanile").
+    icon: icon-font
+    fields:
+        text:
+            label: Sottotitolo
+            type: text
+            required: true
 
 paragraph:
     name: Testo
@@ -75,7 +75,7 @@ image:
 
 gallery:
     name: Galleria
-    description: Più immagini in griglia, ognuna con la sua didascalia.
+    description: Più immagini in griglia (es. foto degli utenti 3 per riga), ognuna con il suo credit.
     icon: icon-th
     fields:
         columns:
@@ -89,8 +89,10 @@ gallery:
                 '4': '4'
         caption:
             label: Didascalia della galleria
-            type: text
+            type: richeditor
+            size: small
             span: right
+            toolbarButtons: italic||insertLink||html
             comment: Facoltativa, sotto l'intera galleria.
         images:
             label: Immagini
@@ -106,10 +108,24 @@ gallery:
                         imageHeight: 120
                         span: left
                         required: true
-                    caption:
-                        label: Didascalia / crediti
+                    # Shown on the photo (bottom); caption goes below it
+                    credit:
+                        label: Credit
                         type: text
                         span: right
+                        comment: Mostrato sulla foto, es. "@nomeutente" o "Credits Nome Cognome".
+                    credit_url:
+                        label: Link del credit
+                        type: text
+                        span: right
+                        comment: Facoltativo, es. il profilo Instagram dell'autore.
+                    caption:
+                        label: Didascalia
+                        type: richeditor
+                        size: small
+                        span: right
+                        toolbarButtons: italic||insertLink||html
+                        comment: Facoltativa, mostrata sotto la foto.
                     alt:
                         label: Testo alternativo
                         type: text

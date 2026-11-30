@@ -1,0 +1,120 @@
+<?php
+/*
+ * POI form, tab "Origine dati": where the POI comes from (see Poi::getOriginType()).
+ */
+$poi = $formModel;
+$user = BackendAuth::getUser();
+$canSeeImports = $user && $user->hasAccess('quivi.poi.imports');
+$type = $poi->getOriginType();
+$label = \Quivi\Poi\Models\Poi::originLabels()[$type];
+$import = $poi->import_id ? $poi->import : null;
+$syncCount = $poi->countSyncRecords();
+$syncRecords = $syncCount ? $poi->getSyncRecords(20) : [];
+$raw = $poi->getRawDataArray();
+$date = function ($value) {
+    return $value ? \Carbon\Carbon::parse($value)->format('d/m/Y H:i') : '—';
+};
+$link = function ($value) {
+    return preg_match('#^https?://#i', (string) $value)
+        ? '<a href="' . e($value) . '" target="_blank" rel="noopener noreferrer">' . e($value) . '</a>'
+        : e($value);
+};
+$icons = ['csv' => 'icon-upload', 'sync' => 'icon-refresh', 'app' => 'icon-mobile', 'backend' => 'icon-pencil'];
+$editedAfterImport = $poi->imported_at && $poi->updated_at && $poi->updated_at > $poi->imported_at;
+?>
+<?php if (!$poi->exists): ?>
+    <p class="help-block">Un POI creato da qui risulterà "<?= e(\Quivi\Poi\Models\Poi::originLabels()['backend']) ?>".</p>
+<?php else: ?>
+
+    <div class="callout callout-info no-subheader">
+        <div class="header">
+            <i class="<?= $icons[$type] ?>"></i>
+            <h3><?= e($label) ?></h3>
+            <p>
+                <?php if ($type === 'csv'): ?>
+                    <?php if ($import): ?>
+                        Importazione #<?= (int) $import->id ?>, fonte "<?= e($import->source) ?>",
+                        file <strong><?= e($import->file_name) ?></strong><?php if ($poi->getCsvRow()): ?>, riga <?= (int) $poi->getCsvRow() ?><?php endif ?>.
+                        Eseguita il <?= e($date($import->created_at)) ?><?php if ($import->backend_user): ?> da <?= e($import->backend_user->login) ?><?php endif ?>.
+                    <?php else: ?>
+                        Importazione #<?= (int) $poi->import_id ?> (non più presente nello storico).
+                    <?php endif ?>
+                <?php elseif ($type === 'sync'): ?>
+                    Importato da <code>poi:sync</code> dai file open data<?php if ($poi->source): ?>, fonte "<?= e($poi->source) ?>"<?php endif ?>.
+                <?php elseif ($type === 'app'): ?>
+                    Creato da un utente con l'app (<code>POST /api/v1/pois/create</code>) il <?= e($date($poi->created_at)) ?>.
+                <?php else: ?>
+                    Creato a mano nel backend il <?= e($date($poi->created_at)) ?>.
+                <?php endif ?>
+            </p>
+        </div>
+    </div>
+
+    <?php if ($type === 'csv' && $import && $canSeeImports): ?>
+        <p>
+            <a href="<?= Backend::url('quivi/poi/poiimports/preview/' . $import->id) ?>" class="btn btn-default btn-sm wn-icon-list-alt">
+                Apri l'importazione
+            </a>
+            <?php if ($import->hasStoredFile()): ?>
+                <a href="<?= Backend::url('quivi/poi/poiimports/download/' . $import->id) ?>" class="btn btn-default btn-sm wn-icon-download">
+                    Scarica il CSV originale
+                </a>
+            <?php endif ?>
+        </p>
+    <?php endif ?>
+
+    <table class="table data">
+        <tbody>
+            <tr><th style="width: 260px">Fonte</th><td><?= e($poi->source ?: '—') ?></td></tr>
+            <tr><th>File di origine</th><td><?= $poi->source_file ? '<code>' . e($poi->source_file) . '</code>' : '—' ?></td></tr>
+            <tr><th>Identificativo esterno</th><td><?= $poi->id_opendata ? $link($poi->id_opendata) : '—' ?></td></tr>
+            <tr>
+                <th>Ultima importazione dall'origine</th>
+                <td>
+                    <?= e($date($poi->imported_at)) ?>
+                    <?php if ($editedAfterImport): ?>
+                        <span class="text-muted">— modificato in seguito il <?= e($date($poi->updated_at)) ?></span>
+                    <?php endif ?>
+                </td>
+            </tr>
+            <tr><th>Creato il</th><td><?= e($date($poi->created_at)) ?></td></tr>
+        </tbody>
+    </table>
+
+    <?php if ($syncCount): ?>
+        <h4>Record open data uniti in questo POI (<?= (int) $syncCount ?>)</h4>
+        <p class="help-block">
+            <code>poi:sync</code> unisce in un solo POI i record che descrivono lo stesso luogo
+            (stesso identificativo, oppure stesso titolo e stessa posizione).
+            <?php if ($syncCount > count($syncRecords)): ?>Mostrati i primi <?= count($syncRecords) ?>.<?php endif ?>
+        </p>
+        <table class="table data">
+            <thead><tr><th>Fonte</th><th>File</th><th>Identificativo</th><th style="width: 140px">Aggiornato il</th></tr></thead>
+            <tbody>
+                <?php foreach ($syncRecords as $record): ?>
+                    <tr>
+                        <td><?= e($record->source ?: '—') ?></td>
+                        <td><code><?= e($record->source_file) ?></code></td>
+                        <td><?= $record->uri ? $link($record->uri) : '—' ?></td>
+                        <td><?= e($date($record->updated_at ?: $record->created_at)) ?></td>
+                    </tr>
+                <?php endforeach ?>
+            </tbody>
+        </table>
+    <?php endif ?>
+
+    <?php if ($raw): ?>
+        <?php
+        $json = json_encode($raw, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+        $truncated = mb_strlen($json) > 30000;
+        ?>
+        <details>
+            <summary><strong>Dati originali</strong> — il record così com'era nella fonte<?= $type === 'csv' ? ' (la riga del CSV)' : '' ?></summary>
+            <pre style="max-height: 480px; overflow: auto; margin-top: 10px"><?= e($truncated ? mb_substr($json, 0, 30000) . "\n…" : $json) ?></pre>
+            <?php if ($truncated): ?>
+                <p class="help-block">Testo troncato a 30.000 caratteri.</p>
+            <?php endif ?>
+        </details>
+    <?php endif ?>
+
+<?php endif ?>

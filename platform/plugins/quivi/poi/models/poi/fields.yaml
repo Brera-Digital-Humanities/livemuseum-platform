@@ -16,12 +16,6 @@ fields:
     type:
         label: Tipo
         span: left
-    source_url:
-        label: URL sorgente
-        span: right
-    license:
-        label: Licenza
-        span: left
 
 tabs:
     fields:
@@ -170,6 +164,20 @@ tabs:
                         label: URL
                         type: text
                         span: right
+        _origin:
+            tab: Origine dati
+            type: partial
+            path: $/quivi/poi/models/poi/_origin.htm
+        source_url:
+            label: URL della fonte
+            tab: Origine dati
+            span: left
+            comment: Pagina della fonte del dato (es. Wikipedia, sito istituzionale).
+        license:
+            label: Licenza
+            tab: Origine dati
+            span: right
+            comment: Licenza dei dati (es. CC BY-SA 4.0).
         _story:
             tab: Scheda editoriale
             type: partial
