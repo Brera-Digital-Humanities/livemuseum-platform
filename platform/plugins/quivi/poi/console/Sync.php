@@ -83,6 +83,9 @@ class Sync extends Command
             $this->importFile($file);
         }
 
+        // Rows are written with Db::table(), so the model events don't fire.
+        Poi::flushFilterOptionsCache();
+
         $this->output->writeln(sprintf(
             'POI import completed. files=%d read=%d created=%d updated=%d sources=%d skipped=%d',
             $this->stats['files'],
@@ -108,7 +111,8 @@ class Sync extends Command
 
         $query = Db::table('quivi_poi_pois as poi')
             ->leftJoin('system_files as image', function ($join) use ($attachmentType) {
-                $join->on('image.attachment_id', '=', 'poi.id')
+                // attachment_id is a varchar: CONCAT() keeps the comparison on its index
+                $join->on('image.attachment_id', '=', Db::raw('CONCAT(poi.id)'))
                     ->where('image.attachment_type', '=', $attachmentType)
                     ->where('image.field', '=', 'image');
             })
@@ -1548,21 +1552,7 @@ class Sync extends Command
 
     protected function dedupeKey($title, $lat, $lng, $city)
     {
-        if (!$title) {
-            return null;
-        }
-
-        $parts = [Str::slug($title)];
-        if ($lat !== null && $lng !== null) {
-            $parts[] = number_format((float) $lat, 5, '.', '');
-            $parts[] = number_format((float) $lng, 5, '.', '');
-        } elseif ($city) {
-            $parts[] = Str::slug($city);
-        } else {
-            return null;
-        }
-
-        return substr(implode('|', $parts), 0, 255);
+        return Poi::makeDedupeKey($title, $lat, $lng, $city);
     }
 
     protected function fullAddress($address, $city, $province, $region)

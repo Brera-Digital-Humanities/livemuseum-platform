@@ -48,6 +48,19 @@ export interface Picture {
   }
 }
 
+// Place data entered in the backend (empty list when missing)
+export type SocialNetwork = 'instagram' | 'facebook' | 'x' | 'youtube' | 'tiktok' | 'linkedin' | 'threads' | 'other'
+
+export interface PoiSocialLink {
+  network: SocialNetwork | null
+  url: string
+}
+
+export interface PoiLink {
+  label: string | null
+  url: string
+}
+
 // Returned by /pois/highlights
 export interface PoiSummary {
   id: number
@@ -94,7 +107,10 @@ export interface Poi {
   image_url: string | null
   phone: string | null
   email: string | null
-  website: string | null
+  website: string | null    // official website
+  social_links: PoiSocialLink[]
+  related_links: PoiLink[]   // "Siti correlati"
+  external_links: PoiLink[]  // "Collegamenti esterni" (e.g. Wikipedia)
   services: string[]
   num_pictures: number
   num_likes: number
@@ -105,6 +121,9 @@ export interface Poi {
   opening_hours: string | null
   tickets_info: string | null
   booking_info: string | null
+  opening_days_info: string | null   // free text, e.g. "da Lunedì a Domenica"
+  opening_hours_info: string | null  // free text
+  guided_tour_info: string | null    // free text
   source_url: string | null
   license: string | null
   source: string | null
@@ -114,6 +133,93 @@ export interface Poi {
   likes: { users: User[] }
   comments: { comments: unknown[] }
   bookmarks: { users: User[] }
+}
+
+// Returned by /pois/{id|slug}/view: the POI plus its editorial sheet
+export interface PoiDetail extends Poi {
+  // null when the POI has no sheet or the sheet is not published. Only in the detail.
+  story: Story | null
+}
+
+// Editorial sheet of a POI (replaces the "Explorer" posts of the old blog)
+export interface Story {
+  id: number
+  slug: string
+  title: string
+  author: string | null
+  abstract: string | null          // plain text
+  cover_image_url: string | null   // absolute URL
+  cover_caption: string | null     // HTML
+  blocks: StoryBlock[]             // body, in display order
+  sources: PoiLink[]
+  photo_sources: PoiLink[]
+  published_at: string | null      // ISO 8601
+  updated_at: string | null        // ISO 8601
+}
+
+// Body blocks. Clients should skip unknown `type` values: new block types may be added.
+export type StoryBlock =
+  | StoryHeadingBlock
+  | StoryParagraphBlock
+  | StoryImageBlock
+  | StoryGalleryBlock
+  | StoryMediaTextBlock
+  | StoryQuoteBlock
+  | StoryTableBlock
+
+export interface StoryHeadingBlock {
+  type: 'heading'
+  text: string | null
+  level: 'h2' | 'h3' | 'h4'
+}
+
+export interface StoryParagraphBlock {
+  type: 'paragraph'
+  text: string | null  // HTML: p, strong, em, u, a, ul/ol
+}
+
+export interface StoryImageBlock {
+  type: 'image'
+  image_url: string | null
+  size: 'small' | 'standard' | 'full'
+  alt: string | null
+  caption: string | null  // HTML (credits with links)
+}
+
+export interface StoryGalleryBlock {
+  type: 'gallery'
+  columns: 2 | 3 | 4
+  caption: string | null
+  images: {
+    image_url: string | null
+    caption: string | null  // plain text
+    alt: string | null
+  }[]
+}
+
+export interface StoryMediaTextBlock {
+  type: 'media_text'
+  image_url: string | null
+  image_position: 'left' | 'right'
+  image_width: 'third' | 'half'
+  alt: string | null
+  caption: string | null  // HTML
+  text: string | null     // HTML
+}
+
+export interface StoryQuoteBlock {
+  type: 'quote'
+  text: string | null
+  cite: string | null
+}
+
+export interface StoryTableBlock {
+  type: 'table'
+  caption: string | null
+  rows: {
+    label: string | null
+    value: string | null
+  }[]
 }
 
 // Pagination meta (search / list)

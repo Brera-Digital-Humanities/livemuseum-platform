@@ -4,14 +4,62 @@ modelClass: Quivi\Poi\Models\Poi
 title: POI
 recordUrl: quivi/poi/pois/update/:id
 recordsPerPage: 50
+# Checkboxes are shown only to users allowed to delete (see Pois::listExtendColumns)
+showCheckboxes: true
+deleteMessage: I POI selezionati sono stati eliminati.
+noRecordsDeletedMessage: Nessun POI selezionato.
 
 toolbar:
     buttons: list_toolbar
     search:
-        prompt: Cerca per titolo, tipo, categoria, città...
+        prompt: Cerca per titolo, città, provincia, regione, categoria, indirizzo...
+        # FULLTEXT search, see Poi::scopeSearchBackend()
+        scope: searchBackend
 
+# Options come from Poi::get*FilterOptions() (cached); province/city and type
+# narrow down to the selected region/province and category.
 filter:
     scopes:
+        region:
+            label: Regione
+            type: group
+            modelClass: Quivi\Poi\Models\Poi
+            options: getRegionFilterOptions
+            scope: filterRegion
+        province:
+            label: Provincia
+            type: group
+            modelClass: Quivi\Poi\Models\Poi
+            options: getProvinceFilterOptions
+            dependsOn: region
+            scope: filterProvince
+        city:
+            label: Città
+            type: group
+            modelClass: Quivi\Poi\Models\Poi
+            options: getCityFilterOptions
+            dependsOn: [region, province]
+            scope: filterCity
+        category:
+            label: Categoria
+            type: group
+            modelClass: Quivi\Poi\Models\Poi
+            options: getCategoryFilterOptions
+            scope: filterCategory
+        type:
+            label: Tipo
+            type: group
+            modelClass: Quivi\Poi\Models\Poi
+            options: getTypeFilterOptions
+            dependsOn: category
+            scope: filterType
+        import:
+            label: Importazione
+            type: group
+            modelClass: Quivi\Poi\Models\Poi
+            options: getImportFilterOptions
+            scope: filterImport
+            permissions: quivi.poi.imports
         scheda_type:
             label: Tipo scheda
             type: group
@@ -21,9 +69,3 @@ filter:
                 unlockable: Unlockable
                 livemuseum: LiveMuseum
                 community: Community
-        category_app:
-            label: Categoria
-            type: group
-            modelClass: Quivi\Poi\Models\Poi
-            conditions: category_app in (:filtered)
-            nameFrom: category_app

@@ -1,0 +1,13 @@
+# Columns of the POI picker (recordfinder) in the editorial sheet form.
+columns:
+    id:
+        label: ID
+        type: number
+    title:
+        label: Titolo
+    city:
+        label: Città
+    province:
+        label: Provincia
+    category_app:
+        label: Categoria

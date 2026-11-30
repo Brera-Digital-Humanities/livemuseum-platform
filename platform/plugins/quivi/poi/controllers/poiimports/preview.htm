@@ -1,0 +1,230 @@
+<?php Block::put('breadcrumb') ?>
+    <ul>
+        <li><a href="<?= Backend::url('quivi/poi/poiimports') ?>">Importazioni CSV</a></li>
+        <li><?= e($this->pageTitle) ?></li>
+    </ul>
+<?php Block::endPut() ?>
+
+<?php if (!$this->fatalError): ?>
+<?php
+    $import = $this->formGetModel();
+    $status = $import->status;
+    $logTypes = static::logTypeLabels();
+    $log = (array) $import->log;
+    $loggedTotal = $import->error_count + $import->duplicate_count + $import->warning_count;
+    $blockers = $import->canRollback() ? $import->rollbackBlockers() : [];
+    $modified = $import->canRollback() ? $import->countModifiedPois() : 0;
+    $remaining = $import->canRollback() ? $import->poisQuery()->count() : 0;
+    $delimiterOptions = $import->getDelimiterOptions();
+?>
+<div class="layout-row">
+<div class="padded-container">
+
+    <?php if ($status === 'completed'): ?>
+        <div class="callout callout-<?= $import->error_count ? 'warning' : 'success' ?> no-subheader">
+            <div class="header">
+                <i class="icon-<?= $import->error_count ? 'warning' : 'check' ?>"></i>
+                <h3>
+                    Importazione completata: <?= (int) $import->created_count ?> POI creati
+                    <?php if ($import->error_count): ?>, <?= (int) $import->error_count ?> righe con errori saltate<?php endif ?>
+                </h3>
+            </div>
+        </div>
+    <?php elseif ($status === 'failed'): ?>
+        <div class="callout callout-danger no-subheader">
+            <div class="header">
+                <i class="icon-times"></i>
+                <h3>Importazione fallita: nessun POI è stato creato</h3>
+                <p><?= e($import->message) ?></p>
+            </div>
+        </div>
+    <?php elseif ($status === 'rolled_back'): ?>
+        <div class="callout callout-info no-subheader">
+            <div class="header">
+                <i class="icon-undo"></i>
+                <h3>
+                    Annullata con rollback il <?= e($import->rolled_back_at ? $import->rolled_back_at->format('d/m/Y H:i') : '') ?>
+                    <?php if ($import->rolled_back_by): ?>da <?= e($import->rolled_back_by->login) ?><?php endif ?>:
+                    <?= (int) $import->rolled_back_count ?> POI rimossi
+                </h3>
+            </div>
+        </div>
+    <?php else: ?>
+        <div class="callout callout-warning no-subheader">
+            <div class="header">
+                <i class="icon-hourglass"></i>
+                <h3>Importazione in corso o interrotta</h3>
+                <p>Se non è più in corso si è interrotta prima della fine e non ha creato POI: puoi reimportarla.</p>
+            </div>
+        </div>
+    <?php endif ?>
+
+    <div class="scoreboard">
+        <div data-control="toolbar">
+            <div class="scoreboard-item title-value">
+                <h4>Righe lette</h4>
+                <p><?= (int) $import->rows_total ?></p>
+            </div>
+            <div class="scoreboard-item title-value">
+                <h4>POI creati</h4>
+                <p class="positive"><?= (int) $import->created_count ?></p>
+            </div>
+            <div class="scoreboard-item title-value">
+                <h4>Duplicati saltati</h4>
+                <p><?= (int) $import->duplicate_count ?></p>
+            </div>
+            <div class="scoreboard-item title-value">
+                <h4>Errori (righe saltate)</h4>
+                <p class="<?= $import->error_count ? 'negative' : '' ?>"><?= (int) $import->error_count ?></p>
+            </div>
+            <div class="scoreboard-item title-value">
+                <h4>Avvisi</h4>
+                <p><?= (int) $import->warning_count ?></p>
+            </div>
+        </div>
+    </div>
+
+    <table class="table data">
+        <tbody>
+            <tr><th style="width: 220px">Fonte</th><td><?= e($import->source) ?></td></tr>
+            <tr>
+                <th>File</th>
+                <td>
+                    <?php if ($import->hasStoredFile()): ?>
+                        <a href="<?= Backend::url('quivi/poi/poiimports/download/' . $import->id) ?>"><?= e($import->file_name) ?></a>
+                    <?php else: ?>
+                        <?= e($import->file_name ?: '—') ?>
+                    <?php endif ?>
+                </td>
+            </tr>
+            <tr>
+                <th>Separatore / codifica</th>
+                <td><?= e($delimiterOptions[$import->delimiter] ?? $import->delimiter) ?> / <?= e($import->encoding ?: '—') ?></td>
+            </tr>
+            <tr>
+                <th>Eseguita da</th>
+                <td>
+                    <?= e($import->backend_user ? $import->backend_user->login : '—') ?>
+                    il <?= e($import->created_at->format('d/m/Y H:i')) ?>
+                    <?php if ($import->started_at && $import->finished_at): ?>
+                        (durata <?= $import->finished_at->diffInSeconds($import->started_at) ?> s)
+                    <?php endif ?>
+                </td>
+            </tr>
+            <?php if ($import->reimport_of_id): ?>
+                <tr>
+                    <th>Reimportazione di</th>
+                    <td><a href="<?= Backend::url('quivi/poi/poiimports/preview/' . $import->reimport_of_id) ?>">importazione #<?= (int) $import->reimport_of_id ?></a></td>
+                </tr>
+            <?php endif ?>
+            <?php if ($import->notes): ?>
+                <tr><th>Note</th><td><?= nl2br(e($import->notes)) ?></td></tr>
+            <?php endif ?>
+            <?php if ($import->ignored_columns): ?>
+                <tr>
+                    <th>Colonne ignorate</th>
+                    <td>
+                        <span class="text-warning"><?= e(implode(', ', $import->ignored_columns)) ?></span><br>
+                        <span class="help-block">Nomi di colonna non riconosciuti: se contenevano dati da importare, correggi l'intestazione.</span>
+                    </td>
+                </tr>
+            <?php endif ?>
+        </tbody>
+    </table>
+
+    <div class="form-buttons">
+        <div class="loading-indicator-container">
+            <?php if ($status === 'completed' && $remaining): ?>
+                <a href="<?= Backend::url('quivi/poi/pois') ?>?import=<?= (int) $import->id ?>" class="btn btn-default wn-icon-list">
+                    Vedi i POI importati (<?= (int) $remaining ?>)
+                </a>
+            <?php endif ?>
+
+            <?php if ($log): ?>
+                <a href="<?= Backend::url('quivi/poi/poiimports/report/' . $import->id) ?>" class="btn btn-default wn-icon-download">
+                    Scarica le segnalazioni (CSV)
+                </a>
+            <?php endif ?>
+
+            <?php if ($import->canReimport()): ?>
+                <button
+                    type="button"
+                    class="btn btn-primary wn-icon-repeat"
+                    data-request="onReimport"
+                    data-request-confirm="Reimportare lo stesso file come nuova importazione?"
+                    data-load-indicator="Reimportazione in corso, non chiudere la pagina...">
+                    Reimporta questo file
+                </button>
+            <?php endif ?>
+
+            <?php if ($import->canRollback() && !$blockers): ?>
+                <button
+                    type="button"
+                    class="btn btn-danger wn-icon-undo pull-right"
+                    data-request="onRollback"
+                    data-request-confirm="<?= e(sprintf(
+                        'Eliminare definitivamente i %d POI creati da questa importazione?%s L\'operazione non si può annullare, ma il file potrà essere reimportato.',
+                        $remaining,
+                        $modified ? sprintf(' %d di questi POI sono stati modificati dopo l\'importazione: le modifiche andranno perse.', $modified) : ''
+                    )) ?>"
+                    data-load-indicator="Rollback in corso...">
+                    Rollback: rimuovi i POI importati
+                </button>
+            <?php endif ?>
+        </div>
+    </div>
+
+    <?php if ($blockers): ?>
+        <div class="callout callout-warning no-subheader">
+            <div class="header">
+                <i class="icon-lock"></i>
+                <h3>Rollback non disponibile</h3>
+                <p>
+                    Ai POI di questa importazione sono collegati contenuti degli utenti:
+                    <?php foreach ($blockers as $label => $count): ?>
+                        <?= (int) $count ?> <?= e($label) ?>;
+                    <?php endforeach ?>
+                    il rollback li lascerebbe senza POI. Rimuovi prima quei contenuti oppure elimina i singoli POI dalla lista.
+                </p>
+            </div>
+        </div>
+    <?php elseif ($modified): ?>
+        <p class="help-block"><?= (int) $modified ?> POI di questa importazione sono stati modificati dopo l'importazione.</p>
+    <?php endif ?>
+
+    <?php if ($log): ?>
+        <h4>Segnalazioni</h4>
+        <?php if ($loggedTotal > count($log) || count($log) > static::LOG_PAGE_LIMIT): ?>
+            <p class="help-block">
+                Mostrate le prime <?= min(count($log), static::LOG_PAGE_LIMIT) ?> segnalazioni su <?= (int) $loggedTotal ?>:
+                scarica il CSV per l'elenco<?= $loggedTotal > count($log) ? ' (fino a ' . count($log) . ')' : ' completo' ?>.
+            </p>
+        <?php endif ?>
+        <table class="table data">
+            <thead>
+                <tr>
+                    <th style="width: 70px">Riga</th>
+                    <th style="width: 200px">Esito</th>
+                    <th>Titolo</th>
+                    <th>Dettaglio</th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php foreach (array_slice($log, 0, static::LOG_PAGE_LIMIT) as $entry): ?>
+                    <tr class="<?= $entry['type'] === 'error' ? 'negative' : '' ?>">
+                        <td><?= (int) $entry['row'] ?></td>
+                        <td><?= e($logTypes[$entry['type']] ?? $entry['type']) ?></td>
+                        <td><?= e($entry['title']) ?></td>
+                        <td><?= e($entry['message']) ?></td>
+                    </tr>
+                <?php endforeach ?>
+            </tbody>
+        </table>
+    <?php endif ?>
+
+</div>
+</div>
+<?php else: ?>
+    <p class="flash-message static error"><?= e($this->fatalError) ?></p>
+    <p><a href="<?= Backend::url('quivi/poi/poiimports') ?>" class="btn btn-default">Torna alla lista</a></p>
+<?php endif ?>

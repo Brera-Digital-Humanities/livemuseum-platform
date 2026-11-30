@@ -1,0 +1,110 @@
+fields:
+    title:
+        label: Titolo editoriale
+        required: true
+        span: left
+    slug:
+        label: Slug
+        span: right
+        preset:
+            field: title
+            type: slug
+        comment: Vuoto = ricavato dal titolo.
+
+tabs:
+    fields:
+        cover_image:
+            label: Immagine di copertina
+            tab: Contenuto
+            type: mediafinder
+            mode: image
+            imageHeight: 220
+            span: left
+        cover_caption:
+            label: Didascalia e crediti della copertina
+            tab: Contenuto
+            type: richeditor
+            size: small
+            toolbarButtons: italic||insertLink||html
+            span: right
+        abstract:
+            label: Abstract
+            tab: Contenuto
+            type: textarea
+            size: small
+            comment: Testo introduttivo breve, mostrato prima dell'articolo e nelle anteprime.
+        content:
+            label: Corpo della scheda
+            tab: Contenuto
+            type: repeater
+            prompt: Aggiungi un blocco
+            groups: $/quivi/poi/models/story/blocks.yaml
+        sources:
+            label: Fonti
+            tab: Fonti
+            type: repeater
+            prompt: Aggiungi fonte
+            titleFrom: label
+            form:
+                fields:
+                    label:
+                        label: Titolo
+                        type: text
+                        span: left
+                    url:
+                        label: URL
+                        type: text
+                        span: right
+        photo_sources:
+            label: Fonti fotografiche
+            tab: Fonti
+            type: repeater
+            prompt: Aggiungi fonte fotografica
+            titleFrom: label
+            form:
+                fields:
+                    label:
+                        label: Titolo / autore
+                        type: text
+                        span: left
+                    url:
+                        label: URL
+                        type: text
+                        span: right
+
+secondaryTabs:
+    fields:
+        poi:
+            label: POI di riferimento
+            type: recordfinder
+            required: true
+            list: $/quivi/poi/models/poi/columns_finder.yaml
+            recordsPerPage: 15
+            title: Scegli il POI
+            keyFrom: id
+            nameFrom: title
+            descriptionFrom: city
+            searchMode: all
+            searchScope: searchBackend
+            # Only POIs without a sheet (plus the current one)
+            scope: withoutStory
+            comment: Ogni POI può avere una sola scheda editoriale.
+        _poi_link:
+            type: partial
+            path: $/quivi/poi/models/story/_poi_link.htm
+        author:
+            label: Autore
+            comment: Es. "Sofia Gant".
+        is_published:
+            label: Pubblicata
+            type: switch
+            span: left
+        published_at:
+            label: Data di pubblicazione
+            type: datepicker
+            mode: datetime
+            span: right
+            comment: Vuota = impostata alla prima pubblicazione.
+        legacy_url:
+            label: Indirizzo sul vecchio blog
+            comment: Post WordPress da cui proviene la scheda.

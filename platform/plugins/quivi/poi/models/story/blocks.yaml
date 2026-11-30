@@ -1,0 +1,197 @@
+# Block types of the editorial sheet body (Story "content" field).
+#
+# Each key is a block type: a group of the Winter repeater. A saved block is
+# {"_group": "<key>", <field>: <value>, ...}, in order, in quivi_poi_stories.content.
+# To add a block type, add a key here: name, description and icon for the
+# block picker, fields like a normal form.
+#
+# Images are paths in the media library (S3 "media" disk), chosen with mediafinder.
+# Block types come from the blog's "Explorer" posts (headings, paragraphs,
+# images with caption, galleries, image beside text, quotes, tables). The place
+# data of those posts (links, address, map, opening times) belongs to the POI.
+
+heading:
+    name: Titolo
+    description: Titolo di sezione (es. "Storia", "Architettura").
+    icon: icon-header
+    fields:
+        text:
+            label: Titolo
+            type: text
+            span: left
+            required: true
+        level:
+            label: Livello
+            type: balloon-selector
+            span: right
+            default: h2
+            options:
+                h2: Sezione
+                h3: Sottosezione
+                h4: Paragrafo
+
+paragraph:
+    name: Testo
+    description: Uno o più paragrafi con grassetto, corsivo, link ed elenchi.
+    icon: icon-paragraph
+    fields:
+        text:
+            label: Testo
+            type: richeditor
+            size: large
+            toolbarButtons: bold|italic|underline||insertLink||formatUL|formatOL||clearFormatting|html
+
+image:
+    name: Immagine
+    description: Un'immagine con didascalia e crediti.
+    icon: icon-picture-o
+    fields:
+        image:
+            label: Immagine
+            type: mediafinder
+            mode: image
+            imageHeight: 200
+            span: left
+            required: true
+        size:
+            label: Larghezza
+            type: balloon-selector
+            span: right
+            default: standard
+            options:
+                small: Piccola
+                standard: Standard
+                full: Piena larghezza
+        alt:
+            label: Testo alternativo
+            type: text
+            span: right
+            comment: Descrizione dell'immagine per chi non la vede (accessibilità).
+        caption:
+            label: Didascalia e crediti
+            type: richeditor
+            size: small
+            toolbarButtons: italic||insertLink||html
+
+gallery:
+    name: Galleria
+    description: Più immagini in griglia, ognuna con la sua didascalia.
+    icon: icon-th
+    fields:
+        columns:
+            label: Colonne
+            type: balloon-selector
+            span: left
+            default: '3'
+            options:
+                '2': '2'
+                '3': '3'
+                '4': '4'
+        caption:
+            label: Didascalia della galleria
+            type: text
+            span: right
+            comment: Facoltativa, sotto l'intera galleria.
+        images:
+            label: Immagini
+            type: repeater
+            prompt: Aggiungi immagine
+            minItems: 1
+            form:
+                fields:
+                    image:
+                        label: Immagine
+                        type: mediafinder
+                        mode: image
+                        imageHeight: 120
+                        span: left
+                        required: true
+                    caption:
+                        label: Didascalia / crediti
+                        type: text
+                        span: right
+                    alt:
+                        label: Testo alternativo
+                        type: text
+                        span: right
+
+media_text:
+    name: Immagine e testo affiancati
+    description: Un'immagine accanto a un testo, a destra o a sinistra.
+    icon: icon-columns
+    fields:
+        image:
+            label: Immagine
+            type: mediafinder
+            mode: image
+            imageHeight: 200
+            span: left
+            required: true
+        image_position:
+            label: Posizione dell'immagine
+            type: balloon-selector
+            span: right
+            default: left
+            options:
+                left: A sinistra
+                right: A destra
+        image_width:
+            label: Larghezza dell'immagine
+            type: balloon-selector
+            span: right
+            default: third
+            options:
+                third: Un terzo
+                half: Metà
+        alt:
+            label: Testo alternativo
+            type: text
+            span: right
+        caption:
+            label: Didascalia e crediti
+            type: richeditor
+            size: small
+            toolbarButtons: italic||insertLink||html
+        text:
+            label: Testo
+            type: richeditor
+            size: large
+            toolbarButtons: bold|italic|underline||insertLink||formatUL|formatOL||clearFormatting|html
+
+quote:
+    name: Citazione
+    description: Un brano citato, con l'autore o la fonte.
+    icon: icon-quote-left
+    fields:
+        text:
+            label: Citazione
+            type: textarea
+            size: small
+            required: true
+        cite:
+            label: Autore o fonte
+            type: text
+
+table:
+    name: Tabella
+    description: Righe di voce e valore (es. date, misure, dati tecnici).
+    icon: icon-table
+    fields:
+        caption:
+            label: Titolo della tabella
+            type: text
+        rows:
+            label: Righe
+            type: repeater
+            prompt: Aggiungi riga
+            minItems: 1
+            form:
+                fields:
+                    label:
+                        label: Voce
+                        type: text
+                        span: left
+                    value:
+                        label: Valore
+                        type: text
+                        span: right

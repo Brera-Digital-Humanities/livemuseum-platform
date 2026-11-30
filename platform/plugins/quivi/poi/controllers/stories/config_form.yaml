@@ -1,0 +1,17 @@
+name: Scheda editoriale
+form: $/quivi/poi/models/story/fields.yaml
+modelClass: Quivi\Poi\Models\Story
+defaultRedirect: quivi/poi/stories
+
+create:
+    title: Nuova scheda editoriale
+    redirect: quivi/poi/stories/update/:id
+    redirectClose: quivi/poi/stories
+
+update:
+    title: Modifica scheda editoriale
+    redirect: quivi/poi/stories
+    redirectClose: quivi/poi/stories
+
+flashSave: Scheda editoriale salvata.
+flashDelete: Scheda editoriale eliminata.

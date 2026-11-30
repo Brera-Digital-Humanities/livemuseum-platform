@@ -1,0 +1,13 @@
+name: Importazione CSV
+form: $/quivi/poi/models/poiimport/fields.yaml
+modelClass: Quivi\Poi\Models\PoiImport
+defaultRedirect: quivi/poi/poiimports
+
+create:
+    title: Nuova importazione CSV
+    redirect: quivi/poi/poiimports/preview/:id
+    redirectClose: quivi/poi/poiimports/preview/:id
+    flashSave: 'File elaborato: controlla il riepilogo dell''importazione.'
+
+preview:
+    title: Importazione CSV

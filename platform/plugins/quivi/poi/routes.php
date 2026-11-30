@@ -238,6 +238,12 @@ function lmPoiSelectedColumns($includeRaw = false)
         'opening_hours',
         'tickets_info',
         'booking_info',
+        'opening_days_info',
+        'opening_hours_info',
+        'guided_tour_info',
+        'social_links',
+        'related_links',
+        'external_links',
         'source',
         'source_file',
         'created_at',
@@ -254,8 +260,11 @@ function lmPoiSelectedColumns($includeRaw = false)
 function lmPoiImageAttachmentColumns()
 {
     $attachmentType = str_replace(["\\", "'"], ["\\\\", "''"], (new PoiModel)->getMorphClass());
+    // attachment_id is a varchar: comparing it with the integer id skips its index
+    // (~47k rows read per subquery, 5 subqueries per POI). CONCAT() turns the id
+    // into a string that takes the column's collation, so the index is used.
     $attachmentWhere = "attachment_type = '" . $attachmentType . "'"
-        . " AND attachment_id = quivi_poi_pois.id"
+        . " AND attachment_id = CONCAT(quivi_poi_pois.id)"
         . " AND field = 'image'";
 
     return [
@@ -323,25 +332,7 @@ function lmPoiText($value, $fallback = null)
 
 function lmPoiCategoryDefinitions()
 {
-    return [
-        'Monumento' => ['id' => 1, 'name_en' => 'Monument', 'name_it' => 'Monumento'],
-        'Museo' => ['id' => 2, 'name_en' => 'Museum', 'name_it' => 'Museo'],
-        'Sito Archeologico' => ['id' => 3, 'name_en' => 'Archaeological Site', 'name_it' => 'Sito Archeologico'],
-        'Galleria' => ['id' => 4, 'name_en' => 'Gallery', 'name_it' => 'Galleria'],
-        'Chiesa' => ['id' => 5, 'name_en' => 'Church', 'name_it' => 'Chiesa'],
-        'Palazzo' => ['id' => 6, 'name_en' => 'Palace', 'name_it' => 'Palazzo'],
-        'Architettura Civile' => ['id' => 7, 'name_en' => 'Civil Architecture', 'name_it' => 'Architettura Civile'],
-        'Villa' => ['id' => 8, 'name_en' => 'Villa', 'name_it' => 'Villa'],
-        'Architettura Fortificata' => ['id' => 9, 'name_en' => 'Fortified Architecture', 'name_it' => 'Architettura Fortificata'],
-        'Infrastruttura Storica' => ['id' => 10, 'name_en' => 'Historic Infrastructure', 'name_it' => 'Infrastruttura Storica'],
-        'Teatro' => ['id' => 11, 'name_en' => 'Theatre', 'name_it' => 'Teatro'],
-        'Giardino Storico' => ['id' => 12, 'name_en' => 'Historic Garden', 'name_it' => 'Giardino Storico'],
-        'Archivio' => ['id' => 13, 'name_en' => 'Archive', 'name_it' => 'Archivio'],
-        'Biblioteca' => ['id' => 14, 'name_en' => 'Library', 'name_it' => 'Biblioteca'],
-        'Sito UNESCO' => ['id' => 15, 'name_en' => 'UNESCO Site', 'name_it' => 'Sito UNESCO'],
-        'Accademia' => ['id' => 16, 'name_en' => 'Academy', 'name_it' => 'Accademia'],
-        'Altro' => ['id' => 99, 'name_en' => 'Other', 'name_it' => 'Altro'],
-    ];
+    return \Quivi\Poi\Classes\PoiCategories::DEFINITIONS;
 }
 
 function lmPoiCategoryForName($categoryName, $type = null)
@@ -1638,6 +1629,9 @@ function lmPoiResponse($row, array $options = [])
         'phone' => lmPoiText($row->phone ?? null),
         'email' => lmPoiText($row->email ?? null),
         'website' => lmPoiText($row->website ?? null),
+        'social_links' => lmPoiLinks($row->social_links ?? null, 'network'),
+        'related_links' => lmPoiLinks($row->related_links ?? null, 'label'),
+        'external_links' => lmPoiLinks($row->external_links ?? null, 'label'),
         'services' => lmPoiServices($category['name_it']),
         'num_pictures' => $numPictures,
         'num_likes' => lmPoiMetric($row->id, 60, 1800),
@@ -1648,6 +1642,9 @@ function lmPoiResponse($row, array $options = [])
         'opening_hours' => $opening['opening_hours'],
         'tickets_info' => lmPoiText($row->tickets_info ?? null, 'Informazioni biglietti non disponibili.'),
         'booking_info' => lmPoiText($row->booking_info ?? null, 'Informazioni prenotazione non disponibili.'),
+        'opening_days_info' => lmPoiText($row->opening_days_info ?? null),
+        'opening_hours_info' => lmPoiText($row->opening_hours_info ?? null),
+        'guided_tour_info' => lmPoiText($row->guided_tour_info ?? null),
         'source_url' => lmPoiText($row->source_url ?? null),
         'license' => lmPoiText($row->license ?? null),
         'source' => lmPoiText($row->source ?? null),
@@ -1670,6 +1667,36 @@ function lmPoiResponse($row, array $options = [])
     }
 
     return $poi;
+}
+
+/**
+ * Links of a POI JSON column ([{label|network, url}], edited in the backend form)
+ * as a list without empty rows.
+ */
+function lmPoiLinks($value, $nameKey)
+{
+    $links = [];
+
+    foreach ((array) lmPoiJsonDecode($value) as $link) {
+        $url = is_array($link) ? lmPoiText($link['url'] ?? null) : null;
+        if ($url) {
+            $links[] = [$nameKey => lmPoiText($link[$nameKey] ?? null), 'url' => $url];
+        }
+    }
+
+    return $links;
+}
+
+/**
+ * Published editorial sheet of a POI (Quivi\Poi\Models\Story), or null.
+ */
+function lmPoiStory($poiId)
+{
+    $story = \Quivi\Poi\Models\Story::where('poi_id', (int) $poiId)
+        ->where('is_published', true)
+        ->first();
+
+    return $story ? $story->toApiArray() : null;
 }
 
 function lmPoiSummary($row)
@@ -2383,7 +2410,12 @@ Route::group(['prefix' => 'api/v1/pois'], function () {
             $base->where('scheda_type', 'livemuseum');
         }
 
-        $rows = $base->orderByRaw("RAND($seed)")->limit($limit)->get();
+        // Pick the ids first: sorting the whole pool by RAND() with the full select
+        // list would compute every column and image subquery for all the POIs.
+        $ids = (clone $base)->select('id')->orderByRaw("RAND($seed)")->limit($limit)->pluck('id')->all();
+        $rows = $ids
+            ? (clone $base)->whereIn('id', $ids)->orderByRaw('FIELD(id, ' . implode(',', array_map('intval', $ids)) . ')')->get()
+            : collect();
 
         return Response::json([
             'data'  => $rows->map(fn($r) => lmPoiSummary($r))->values(),
@@ -2693,6 +2725,9 @@ Route::group(['prefix' => 'api/v1/pois'], function () {
         if (!$poi) {
             return Response::json(['error' => 'POI not found.'], 404);
         }
+
+        // Only in the detail: the editorial sheet can be long.
+        $poi['story'] = lmPoiStory($poi['id']);
 
         return Response::json($poi);
     });

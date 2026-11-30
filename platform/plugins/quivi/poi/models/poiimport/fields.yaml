@@ -1,0 +1,25 @@
+fields:
+    _csv_file:
+        label: File CSV
+        type: partial
+        path: $/quivi/poi/controllers/poiimports/_csv_file_field.htm
+        required: true
+        span: left
+    source:
+        label: Fonte dei dati
+        required: true
+        span: right
+        comment: 'Es. "Regione Lombardia - Musei 2026". Viene salvata nel campo "source" di ogni POI creato.'
+    delimiter:
+        label: Separatore
+        type: dropdown
+        default: auto
+        span: right
+    notes:
+        label: Note
+        type: textarea
+        size: small
+        span: left
+    _import_help:
+        type: partial
+        path: $/quivi/poi/controllers/poiimports/_import_help.htm

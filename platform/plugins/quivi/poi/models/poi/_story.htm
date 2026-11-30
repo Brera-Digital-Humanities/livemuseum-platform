@@ -1,0 +1,34 @@
+<?php
+$story = $formModel->exists ? $formModel->story : null;
+$canManage = BackendAuth::getUser() && BackendAuth::getUser()->hasAccess('quivi.poi.stories');
+?>
+<?php if (!$formModel->exists): ?>
+    <p class="help-block">Salva il POI per poter creare la sua scheda editoriale.</p>
+<?php elseif ($story): ?>
+    <div class="callout callout-info no-subheader">
+        <div class="header">
+            <i class="icon-newspaper-o"></i>
+            <h3><?= e($story->title) ?></h3>
+            <p>
+                <?= $story->is_published ? 'Pubblicata' : 'Bozza' ?>
+                <?php if ($story->author): ?> · di <?= e($story->author) ?><?php endif ?>
+                · <?= (int) $story->block_count ?> blocchi
+                · modificata il <?= e($story->updated_at->format('d/m/Y H:i')) ?>
+            </p>
+        </div>
+    </div>
+    <?php if ($canManage): ?>
+        <a href="<?= Backend::url('quivi/poi/stories/update/' . $story->id) ?>" class="btn btn-primary wn-icon-pencil">
+            Modifica la scheda editoriale
+        </a>
+    <?php endif ?>
+<?php else: ?>
+    <p class="help-block">
+        Questo POI non ha una scheda editoriale.
+    </p>
+    <?php if ($canManage): ?>
+        <a href="<?= Backend::url('quivi/poi/stories/create') ?>?poi=<?= (int) $formModel->id ?>" class="btn btn-primary wn-icon-plus">
+            Crea la scheda editoriale
+        </a>
+    <?php endif ?>
+<?php endif ?>

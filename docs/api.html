@@ -432,7 +432,22 @@ curl -s http://localhost:8091/api/v1/users/check \
 
         <section>
             <h2>Point Of Interest</h2>
-            <p>Rotte POI basate sui dati reali importati in <code>quivi_poi_pois</code>. I bookmark sostituiscono il concetto precedente di saved. Ogni POI mantiene lo stile del servizio <code>/api/culturalSites</code> con <code>id_opendata</code>, <code>type</code>, <code>title</code>, indirizzo, coordinate <code>lat</code>/<code>lng</code>, <code>image_url</code>, <code>services</code> e <code>schedaType</code>. <code>image_url</code> restituisce l'URL pubblico dell'immagine allegata sincronizzata quando presente; altrimenti resta l'URL sorgente importato o il fallback. <code>schedaType</code> e un enum: <code>base</code>, <code>unlockable</code>, <code>livemuseum</code>, <code>community</code>. Per i dati non ancora modellati, come social, immagini utente e alcuni dettagli di apertura, restano fallback provvisori. Ogni POI contiene <code>id</code> e <code>slug</code>; il dettaglio accetta entrambi.</p>
+            <p>Rotte POI basate sui dati reali importati in <code>quivi_poi_pois</code>. I bookmark sostituiscono il concetto precedente di saved. Ogni POI mantiene lo stile del servizio <code>/api/culturalSites</code> con <code>id_opendata</code>, <code>type</code>, <code>title</code>, indirizzo, coordinate <code>lat</code>/<code>lng</code>, <code>image_url</code>, <code>services</code> e <code>schedaType</code>. <code>image_url</code> restituisce l'URL pubblico dell'immagine allegata sincronizzata quando presente; altrimenti resta l'URL sorgente importato o il fallback. <code>schedaType</code> e un enum: <code>base</code>, <code>unlockable</code>, <code>livemuseum</code>, <code>community</code>. Per i dati non ancora modellati, come immagini utente, contatori e alcuni dettagli di apertura (<code>days_open</code>, <code>hours_open</code>), restano fallback provvisori. Ogni POI contiene <code>id</code> e <code>slug</code>; il dettaglio accetta entrambi.</p>
+            <p>Dati del luogo inseriti dalla redazione nel backend, presenti in ogni oggetto POI (liste, ricerca, dettaglio). Le liste sono vuote e i testi <code>null</code> quando il dato manca:</p>
+            <table>
+                <thead><tr><th>Campo</th><th>Tipo</th><th>Note</th></tr></thead>
+                <tbody>
+                    <tr><td><code>website</code></td><td><code>string | null</code></td><td>Sito ufficiale.</td></tr>
+                    <tr><td><code>social_links</code></td><td><code>{network, url}[]</code></td><td><code>network</code>: <code>instagram</code>, <code>facebook</code>, <code>x</code>, <code>youtube</code>, <code>tiktok</code>, <code>linkedin</code>, <code>threads</code>, <code>other</code>.</td></tr>
+                    <tr><td><code>related_links</code></td><td><code>{label, url}[]</code></td><td>Siti correlati (es. Google Arts &amp; Culture).</td></tr>
+                    <tr><td><code>external_links</code></td><td><code>{label, url}[]</code></td><td>Collegamenti esterni (es. Wikipedia).</td></tr>
+                    <tr><td><code>opening_days_info</code></td><td><code>string | null</code></td><td>Giorni di apertura, testo libero.</td></tr>
+                    <tr><td><code>opening_hours_info</code></td><td><code>string | null</code></td><td>Orari di apertura, testo libero.</td></tr>
+                    <tr><td><code>tickets_info</code> / <code>booking_info</code></td><td><code>string</code></td><td>Biglietti e prenotazione (testo di fallback se mancano).</td></tr>
+                    <tr><td><code>guided_tour_info</code></td><td><code>string | null</code></td><td>Visita guidata, testo libero.</td></tr>
+                </tbody>
+            </table>
+            <p>Indirizzo e coordinate restano nei campi <code>address</code>, <code>zipcode</code>, <code>city</code>, <code>province</code>, <code>lat</code>, <code>lng</code>: mappa e navigazione si ricavano da questi.</p>
 
             <h3><span class="method get">GET</span> <span class="path">/api/v1/pois/list?lat=45.4642&amp;lng=9.1900</span></h3>
             <p>Restituisce POI reali vicini alle coordinate inviate, ordinati per distanza. Accetta anche <code>bbox</code> come alternativa a <code>lat/lng</code> per query viewport. Il default e 100 risultati; <code>limit</code> accetta valori da 1 a 500.</p>
@@ -636,7 +651,73 @@ curl "http://localhost:8091/api/v1/pois/search?region=Sicilia&per_page=5"</code>
             </table>
 
             <h3><span class="method get">GET</span> <span class="path">/api/v1/pois/{id|slug}/view</span></h3>
-            <p>Dettaglio POI richiamabile con id numerico, ad esempio <code>1</code>, oppure slug, ad esempio <code>amiternum</code>. Include i campi stile <code>culturalSites</code>, <code>pictures</code>, contatori, <code>days_open</code>, <code>hours_open</code>, <code>tickets_info</code> e <code>booking_info</code>.</p>
+            <p>Dettaglio POI richiamabile con id numerico, ad esempio <code>1</code>, oppure slug, ad esempio <code>amiternum</code>. Include i campi stile <code>culturalSites</code>, <code>pictures</code>, contatori, <code>days_open</code>, <code>hours_open</code>, <code>tickets_info</code>, <code>booking_info</code>, i dati del luogo descritti sopra e la scheda editoriale <code>story</code>.</p>
+            <p><code>story</code> è presente <strong>solo nel dettaglio</strong> (non nelle liste) e vale <code>null</code> se il POI non ha una scheda editoriale o se la scheda non è pubblicata. Ogni POI ha al massimo una scheda. Le schede sostituiscono gli articoli "Explorer" del vecchio blog.</p>
+            <table>
+                <thead><tr><th>Campo di <code>story</code></th><th>Tipo</th><th>Note</th></tr></thead>
+                <tbody>
+                    <tr><td><code>id</code>, <code>slug</code></td><td><code>number</code>, <code>string</code></td><td>Identificativi della scheda.</td></tr>
+                    <tr><td><code>title</code></td><td><code>string</code></td><td>Titolo editoriale (diverso dal titolo del POI).</td></tr>
+                    <tr><td><code>author</code></td><td><code>string | null</code></td><td>Autore del testo.</td></tr>
+                    <tr><td><code>abstract</code></td><td><code>string | null</code></td><td>Testo introduttivo breve, testo semplice.</td></tr>
+                    <tr><td><code>cover_image_url</code></td><td><code>string | null</code></td><td>URL assoluto dell'immagine di copertina.</td></tr>
+                    <tr><td><code>cover_caption</code></td><td><code>string | null</code></td><td>Didascalia e crediti della copertina, <strong>HTML</strong>.</td></tr>
+                    <tr><td><code>blocks</code></td><td><code>StoryBlock[]</code></td><td>Corpo della scheda, blocchi nell'ordine di visualizzazione (tabella sotto).</td></tr>
+                    <tr><td><code>sources</code></td><td><code>{label, url}[]</code></td><td>Fonti del testo.</td></tr>
+                    <tr><td><code>photo_sources</code></td><td><code>{label, url}[]</code></td><td>Fonti fotografiche.</td></tr>
+                    <tr><td><code>published_at</code>, <code>updated_at</code></td><td><code>string | null</code></td><td>ISO 8601.</td></tr>
+                </tbody>
+            </table>
+            <p>Ogni blocco ha un campo <code>type</code> e i campi del suo tipo. I campi vuoti sono <code>null</code>. Le immagini sono URL assoluti (campi <code>*_url</code>). I client dovrebbero ignorare i <code>type</code> che non conoscono: in futuro se ne potranno aggiungere altri.</p>
+            <table>
+                <thead><tr><th><code>type</code></th><th>Campi</th><th>Note</th></tr></thead>
+                <tbody>
+                    <tr><td><code>heading</code></td><td><code>text</code>, <code>level</code></td><td><code>level</code>: <code>h2</code> (sezione), <code>h3</code> (sottosezione), <code>h4</code>.</td></tr>
+                    <tr><td><code>paragraph</code></td><td><code>text</code></td><td><code>text</code> in <strong>HTML</strong> (<code>p</code>, <code>strong</code>, <code>em</code>, <code>u</code>, <code>a</code>, <code>ul</code>/<code>ol</code>).</td></tr>
+                    <tr><td><code>image</code></td><td><code>image_url</code>, <code>size</code>, <code>alt</code>, <code>caption</code></td><td><code>size</code>: <code>small</code>, <code>standard</code>, <code>full</code>. <code>caption</code> in <strong>HTML</strong> (crediti con link).</td></tr>
+                    <tr><td><code>gallery</code></td><td><code>columns</code>, <code>caption</code>, <code>images[]</code></td><td><code>columns</code>: 2, 3 o 4. <code>images[]</code>: <code>{image_url, caption, alt}</code>, <code>caption</code> testo semplice.</td></tr>
+                    <tr><td><code>media_text</code></td><td><code>image_url</code>, <code>image_position</code>, <code>image_width</code>, <code>alt</code>, <code>caption</code>, <code>text</code></td><td>Immagine affiancata al testo. <code>image_position</code>: <code>left</code>/<code>right</code>; <code>image_width</code>: <code>third</code>/<code>half</code>. <code>caption</code> e <code>text</code> in <strong>HTML</strong>.</td></tr>
+                    <tr><td><code>quote</code></td><td><code>text</code>, <code>cite</code></td><td>Citazione e autore/fonte, testo semplice.</td></tr>
+                    <tr><td><code>table</code></td><td><code>caption</code>, <code>rows[]</code></td><td><code>rows[]</code>: <code>{label, value}</code>, testo semplice.</td></tr>
+                </tbody>
+            </table>
+            <pre><code>curl "http://localhost:8091/api/v1/pois/amiternum/view" \
+  -H "Accept: application/json"</code></pre>
+            <pre><code>{
+  "id": 1,
+  "slug": "amiternum",
+  "title": "Amiternum",
+  "website": "https://www.example.org",
+  "social_links": [{ "network": "instagram", "url": "https://www.instagram.com/example" }],
+  "related_links": [{ "label": "La cupola del Correggio — Google Arts &amp; Culture", "url": "https://artsandculture.google.com/..." }],
+  "external_links": [{ "label": "Amiternum – Wikipedia", "url": "https://it.wikipedia.org/wiki/Amiternum" }],
+  "opening_days_info": "da Lunedì a Domenica",
+  "opening_hours_info": "9:00 - 18:00",
+  "guided_tour_info": "Su prenotazione",
+  "...": "...",
+  "story": {
+    "id": 1,
+    "slug": "amiternum-la-citta-sabina",
+    "title": "Amiternum: la città sabina",
+    "author": "Sofia Gant",
+    "abstract": "Testo introduttivo...",
+    "cover_image_url": "https://.../media/stories/amiternum/cover.jpg",
+    "cover_caption": "&lt;p&gt;Credits &lt;a href=\"https://commons.wikimedia.org\"&gt;Wiki Commons&lt;/a&gt;&lt;/p&gt;",
+    "blocks": [
+      { "type": "heading", "text": "Storia", "level": "h2" },
+      { "type": "paragraph", "text": "&lt;p&gt;Testo con &lt;strong&gt;grassetto&lt;/strong&gt;.&lt;/p&gt;" },
+      { "type": "image", "image_url": "https://.../media/stories/amiternum/teatro.jpg", "size": "full", "alt": "Il teatro romano", "caption": "&lt;p&gt;Il teatro romano&lt;/p&gt;" },
+      { "type": "gallery", "columns": 3, "caption": null, "images": [{ "image_url": "https://.../g1.jpg", "caption": "andreap1108", "alt": null }] },
+      { "type": "media_text", "image_url": "https://.../mt.jpg", "image_position": "left", "image_width": "third", "alt": null, "caption": null, "text": "&lt;p&gt;...&lt;/p&gt;" },
+      { "type": "quote", "text": "...", "cite": "Autore" },
+      { "type": "table", "caption": "Dati", "rows": [{ "label": "Altezza", "value": "63 m" }] }
+    ],
+    "sources": [{ "label": "Wikipedia", "url": "https://it.wikipedia.org/wiki/Amiternum" }],
+    "photo_sources": [],
+    "published_at": "2026-11-30T07:54:54+00:00",
+    "updated_at": "2026-11-30T07:54:54+00:00"
+  }
+}</code></pre>
 
             <h3><span class="method get">GET</span> <span class="path">/api/v1/pois/{id|slug}/pictures</span></h3>
             <p>Lista paginata delle foto caricate su un POI, con contatori <code>likes_num</code>, <code>comments_num</code>, <code>bookmarks_num</code> e dati EXIF. Se il database foto e vuoto, restituisce le immagini inline presenti nel dettaglio POI.</p>

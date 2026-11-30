@@ -1,0 +1,63 @@
+<?php
+use Quivi\Poi\Classes\PoiCategories;
+use Quivi\Poi\Classes\PoiCsvImporter;
+?>
+<div class="callout callout-info no-subheader">
+    <div class="header">
+        <i class="icon-info"></i>
+        <h3>Come preparare il file</h3>
+    </div>
+    <div class="content">
+        <ul>
+            <li>
+                Parti dal <a href="<?= Backend::url('quivi/poi/poiimports/template') ?>">file di esempio</a>:
+                la prima riga contiene i nomi delle colonne, ogni riga successiva è un nuovo POI.
+                Le colonne non necessarie si possono togliere; quelle sconosciute vengono ignorate e segnalate.
+            </li>
+            <li>
+                L'importazione <strong>aggiunge soltanto</strong> POI: le righe già presenti
+                (stesso identificativo esterno, oppure stesso titolo e stessa posizione) vengono saltate
+                come duplicati, mai sovrascritte.
+            </li>
+            <li>
+                Le righe con errori vengono saltate e le altre importate. Dopo aver corretto il file
+                puoi reimportarlo intero: le righe già importate risulteranno duplicate.
+            </li>
+            <li>
+                Ogni importazione è registrata e si può annullare con un <strong>rollback</strong>,
+                che elimina definitivamente i POI che ha creato.
+            </li>
+        </ul>
+    </div>
+</div>
+
+<table class="table data">
+    <thead>
+        <tr>
+            <th>Colonna</th>
+            <th>Contenuto</th>
+            <th>Nomi alternativi accettati</th>
+        </tr>
+    </thead>
+    <tbody>
+        <?php foreach (PoiCsvImporter::FIELDS as $field => $definition): ?>
+            <tr>
+                <td>
+                    <code><?= e($field) ?></code>
+                    <?php if (!empty($definition['required'])): ?><strong>(obbligatoria)</strong><?php endif ?>
+                </td>
+                <td><?= e($definition['label']) ?></td>
+                <td><?= e(implode(', ', $definition['aliases'])) ?></td>
+            </tr>
+        <?php endforeach ?>
+    </tbody>
+</table>
+
+<p class="help-block">
+    <strong>Categorie ammesse</strong> (vuota = <?= e(PoiCategories::DEFAULT_NAME) ?>):
+    <?= e(implode(', ', PoiCategories::names())) ?>.<br>
+    <strong>Coordinate</strong>: latitudine e longitudine in gradi decimali, con punto o virgola (45,4642 / 9,1900).
+    Se mancano, la città è obbligatoria.<br>
+    <strong>Regione e provincia</strong>: nome completo come nei POI esistenti (es. "Milano", non "MI");
+    i valori mai usati prima vengono importati ma segnalati come avviso.
+</p>

@@ -1,0 +1,25 @@
+list: $/quivi/poi/models/story/columns.yaml
+
+modelClass: Quivi\Poi\Models\Story
+title: Schede editoriali
+recordUrl: quivi/poi/stories/update/:id
+recordsPerPage: 50
+noRecordsMessage: Nessuna scheda editoriale.
+showCheckboxes: false
+defaultSort:
+    column: updated_at
+    direction: desc
+
+toolbar:
+    buttons: list_toolbar
+    search:
+        prompt: Cerca per titolo, POI o autore...
+
+filter:
+    scopes:
+        is_published:
+            label: Stato
+            type: switch
+            conditions:
+                - is_published = 0
+                - is_published = 1

@@ -1,0 +1,29 @@
+columns:
+    id:
+        label: ID
+        type: number
+        invisible: true
+    title:
+        label: Titolo
+        searchable: true
+    poi:
+        label: POI
+        relation: poi
+        select: title
+        searchable: true
+    poi_city:
+        label: Città
+        relation: poi
+        select: city
+    author:
+        label: Autore
+        searchable: true
+    is_published:
+        label: Pubblicata
+        type: switch
+    published_at:
+        label: Pubblicata il
+        type: date
+    updated_at:
+        label: Modificata
+        type: datetime

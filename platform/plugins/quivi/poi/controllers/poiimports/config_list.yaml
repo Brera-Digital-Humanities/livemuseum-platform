@@ -1,0 +1,15 @@
+list: $/quivi/poi/models/poiimport/columns.yaml
+
+modelClass: Quivi\Poi\Models\PoiImport
+title: Importazioni CSV
+recordUrl: quivi/poi/poiimports/preview/:id
+recordsPerPage: 30
+noRecordsMessage: Nessuna importazione eseguita.
+defaultSort:
+    column: id
+    direction: desc
+
+toolbar:
+    buttons: list_toolbar
+    search:
+        prompt: Cerca per fonte o nome del file...

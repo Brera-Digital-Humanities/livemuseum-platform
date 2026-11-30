@@ -1,0 +1,40 @@
+columns:
+    id:
+        label: ID
+        type: number
+    created_at:
+        label: Data
+        type: datetime
+    source:
+        label: Fonte
+        searchable: true
+    file_name:
+        label: File
+        searchable: true
+    backend_user:
+        label: Utente
+        relation: backend_user
+        select: login
+    status_label:
+        label: Stato
+        sortable: false
+    rows_total:
+        label: Righe
+        type: number
+    created_count:
+        label: Creati
+        type: number
+    duplicate_count:
+        label: Duplicati
+        type: number
+    error_count:
+        label: Errori
+        type: number
+    warning_count:
+        label: Avvisi
+        type: number
+        invisible: true
+    rolled_back_at:
+        label: Rollback il
+        type: datetime
+        invisible: true

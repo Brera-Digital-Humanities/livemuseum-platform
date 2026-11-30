@@ -1,0 +1,10 @@
+<?php $poi = $formModel->poi; ?>
+<?php if ($poi): ?>
+    <p class="help-block">
+        <a href="<?= Backend::url('quivi/poi/pois/update/' . $poi->id) ?>" target="_blank">
+            <i class="icon-external-link"></i> Apri il POI #<?= (int) $poi->id ?>
+        </a>
+        <?= e(implode(' · ', array_filter([$poi->city, $poi->province, $poi->category_app]))) ?><br>
+        Link, social, indirizzo, mappa e orari si modificano nel POI.
+    </p>
+<?php endif ?>

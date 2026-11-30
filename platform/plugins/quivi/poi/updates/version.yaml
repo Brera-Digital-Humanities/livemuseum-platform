@@ -51,3 +51,12 @@
 1.0.18:
     - 'Add composite index on (deleted_at, title) for sorted listing'
     - poi_title_index.php
+1.0.19:
+    - 'Add covering indexes for backend advanced filters (region/province/city, category/type)'
+    - poi_search_filter_indexes.php
+1.0.20:
+    - 'Add CSV import batches (quivi_poi_imports) and import_id on POIs for rollback'
+    - poi_imports_schema.php
+1.0.21:
+    - 'Add editorial sheets (quivi_poi_stories) and POI links/visit info fields'
+    - stories_schema.php

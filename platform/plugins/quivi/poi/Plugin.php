@@ -70,6 +70,18 @@ class Plugin extends PluginBase
                         'icon'        => 'icon-map-marker',
                         'permissions' => ['quivi.poi.pois'],
                     ],
+                    'stories' => [
+                        'label'       => 'Schede editoriali',
+                        'url'         => Backend::url('quivi/poi/stories'),
+                        'icon'        => 'icon-newspaper-o',
+                        'permissions' => ['quivi.poi.stories'],
+                    ],
+                    'poiimports' => [
+                        'label'       => 'Importazioni CSV',
+                        'url'         => Backend::url('quivi/poi/poiimports'),
+                        'icon'        => 'icon-upload',
+                        'permissions' => ['quivi.poi.imports'],
+                    ],
                     'itineraries' => [
                         'label'       => 'Itinerari',
                         'url'         => Backend::url('quivi/poi/itineraries'),
@@ -123,6 +135,24 @@ class Plugin extends PluginBase
             'quivi.poi.pois' => [
                 'tab'   => 'LiveMuseum',
                 'label' => 'Gestione POI',
+            ],
+            'quivi.poi.pois.delete' => [
+                'tab'     => 'LiveMuseum',
+                'label'   => 'Eliminazione POI',
+                'comment' => 'Permette di eliminare i POI. Concesso di default solo agli amministratori (superuser e ruolo Developer).',
+                // Not left orphaned on purpose: an orphaned permission is still granted to
+                // Developer, but listing the role keeps the intent explicit.
+                'roles'   => [\Backend\Models\UserRole::CODE_DEVELOPER],
+            ],
+            'quivi.poi.stories' => [
+                'tab'   => 'LiveMuseum',
+                'label' => 'Gestione schede editoriali',
+            ],
+            'quivi.poi.imports' => [
+                'tab'     => 'LiveMuseum',
+                'label'   => 'Importazione POI da CSV',
+                'comment' => 'Permette di importare nuovi POI da file CSV, annullare un\'importazione con il rollback (elimina i POI che ha creato) e reimportarla. Concesso di default solo agli amministratori.',
+                'roles'   => [\Backend\Models\UserRole::CODE_DEVELOPER],
             ],
             'quivi.poi.pictures' => [
                 'tab'   => 'LiveMuseum',

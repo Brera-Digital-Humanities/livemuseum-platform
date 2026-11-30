@@ -1,0 +1,5 @@
+﻿title;category_app;type;scheda_type;address;city;province;region;zipcode;fulladdress;lat;lng;descr;phone;email;website;image_url;source_url;license;tickets_info;booking_info;id_opendata;code
+"[ESEMPIO] Museo civico di storia locale";Museo;"Museo, Galleria e/o raccolta";base;"Via Roma 1";Bergamo;Bergamo;Lombardia;24121;;45,6983;9,6773;"Raccolta di reperti e documenti sulla storia della città; aperto tutto l'anno.";"+39 035 000000";info@example.org;https://www.example.org;;https://www.example.org/musei/1;"CC BY 4.0";"Intero 5 €, ridotto 3 €";"Prenotazione consigliata per i gruppi";https://www.example.org/musei/1;
+"[ESEMPIO] Chiesa di San Michele";Chiesa;Chiesa;;"Piazza San Michele";Lucca;Lucca;Toscana;55100;;43.8430;10.5050;"Chiesa romanica con facciata in marmo.
+Il testo può andare a capo se è tra virgolette.";;;;https://www.example.org/immagini/san-michele.jpg;;"CC BY-SA 4.0";;;;
+"[ESEMPIO] Torre civica";"Architettura Fortificata";;;;Pavia;Pavia;Lombardia;;;;;"Senza coordinate: in questo caso la città è obbligatoria.";;;;;;;;;;

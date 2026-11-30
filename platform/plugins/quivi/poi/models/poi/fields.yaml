@@ -71,28 +71,109 @@ tabs:
         image_url:
             label: Immagine URL
             tab: Dettagli
+        website:
+            label: Sito ufficiale
+            tab: Contatti e visita
+            span: left
         phone:
             label: Telefono
-            tab: Dettagli
+            tab: Contatti e visita
             span: left
         email:
             label: Email
-            tab: Dettagli
+            tab: Contatti e visita
             span: right
-        website:
-            label: Sito web
-            tab: Dettagli
+        opening_days_info:
+            label: Giorni di apertura
+            tab: Contatti e visita
+            type: textarea
+            size: tiny
             span: left
+        opening_hours_info:
+            label: Orari di apertura
+            tab: Contatti e visita
+            type: textarea
+            size: tiny
+            span: right
         tickets_info:
-            label: Info biglietti
-            tab: Dettagli
+            label: Biglietti
+            tab: Contatti e visita
             type: textarea
             size: small
+            span: left
         booking_info:
-            label: Info prenotazione
-            tab: Dettagli
+            label: Prenotazione
+            tab: Contatti e visita
             type: textarea
             size: small
+            span: right
+        guided_tour_info:
+            label: Visita guidata
+            tab: Contatti e visita
+            type: textarea
+            size: small
+            span: left
+        social_links:
+            label: Social
+            tab: Link e social
+            type: repeater
+            prompt: Aggiungi profilo social
+            form:
+                fields:
+                    network:
+                        label: Social
+                        type: dropdown
+                        span: left
+                        options:
+                            instagram: Instagram
+                            facebook: Facebook
+                            x: X (Twitter)
+                            youtube: YouTube
+                            tiktok: TikTok
+                            linkedin: LinkedIn
+                            threads: Threads
+                            other: Altro
+                    url:
+                        label: URL del profilo
+                        type: text
+                        span: right
+        related_links:
+            label: Siti correlati
+            tab: Link e social
+            type: repeater
+            prompt: Aggiungi sito correlato
+            titleFrom: label
+            form:
+                fields:
+                    label:
+                        label: Titolo
+                        type: text
+                        span: left
+                    url:
+                        label: URL
+                        type: text
+                        span: right
+        external_links:
+            label: Collegamenti esterni
+            tab: Link e social
+            type: repeater
+            prompt: Aggiungi collegamento
+            titleFrom: label
+            comment: Es. la pagina Wikipedia del luogo.
+            form:
+                fields:
+                    label:
+                        label: Titolo
+                        type: text
+                        span: left
+                    url:
+                        label: URL
+                        type: text
+                        span: right
+        _story:
+            tab: Scheda editoriale
+            type: partial
+            path: $/quivi/poi/models/poi/_story.htm
         poi_comments:
             label: Commenti
             tab: Commenti

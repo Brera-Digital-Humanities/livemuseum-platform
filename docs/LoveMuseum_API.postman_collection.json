@@ -1263,7 +1263,8 @@
                 "{{poiId}}",
                 "view"
               ]
-            }
+            },
+            "description": "POI detail by id or slug. Includes the place data (website, social_links, related_links, external_links, opening_days_info, opening_hours_info, tickets_info, booking_info, guided_tour_info) and `story`: the published editorial sheet ({title, author, abstract, cover_image_url, cover_caption, blocks[], sources, photo_sources}) or null. Block types: heading, paragraph, image, gallery, media_text, quote, table. See docs/api.html."
           },
           "response": []
         },
@@ -1310,7 +1311,8 @@
                 "{{poiSlug}}",
                 "view"
               ]
-            }
+            },
+            "description": "POI detail by id or slug. Includes the place data (website, social_links, related_links, external_links, opening_days_info, opening_hours_info, tickets_info, booking_info, guided_tour_info) and `story`: the published editorial sheet ({title, author, abstract, cover_image_url, cover_caption, blocks[], sources, photo_sources}) or null. Block types: heading, paragraph, image, gallery, media_text, quote, table. See docs/api.html."
           },
           "response": []
         },
