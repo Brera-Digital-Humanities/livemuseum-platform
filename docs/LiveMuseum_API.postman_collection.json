@@ -1135,10 +1135,15 @@
                   "key": "schedaType",
                   "value": "base",
                   "disabled": true
+                },
+                {
+                  "key": "withStory",
+                  "value": "1",
+                  "disabled": true
                 }
               ]
             },
-            "description": "Streaming JSON array of geolocated map pins with id, lat and lng. Optional filters: category (name_it from /pois/categories) and schedaType (base, unlockable, livemuseum, community). Enable either or both query parameters to filter the pins.\nResponse: [{\"id\":1,\"lat\":42.4,\"lng\":13.3},...]"
+            "description": "Streaming JSON array of geolocated map pins with id, lat and lng. Combine category (name_it from /pois/categories), schedaType and withStory=1 to filter the pins. withStory=1 includes only POIs with a published Story.\nResponse: [{\"id\":1,\"lat\":42.4,\"lng\":13.3},...]"
           },
           "response": []
         },
@@ -1203,6 +1208,16 @@
               ]
             },
             "description": "Full-text search on title, category, city, province, region.\n- q < 2 chars → 422\n- q = 2 chars → LIKE prefix on title only, ordered by title\n- q ≥ 3 chars → FULLTEXT index, ordered by relevance\nmeta.filters (categories + services) only returned when q is absent."
+          },
+          "response": []
+        },
+        {
+          "name": "List POIs with a published Story",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/v1/pois/search?withStory=1&page=1&per_page=20",
+            "description": "List POIs with a published Story using the regular paginated search endpoint. You can also use withStory=1 with q, category or other filters. Story content is returned by the POI detail endpoint."
           },
           "response": []
         },

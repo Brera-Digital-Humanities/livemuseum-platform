@@ -490,6 +490,7 @@ curl -s http://localhost:8091/api/v1/users/check
                     <tr><td><code>limit</code></td><td>No</td><td>Numero risultati. Default 100, max 500.</td></tr>
                     <tr><td><code>category</code></td><td>No</td><td>Filtra per categoria (es. <code>Chiesa</code>, <code>Museo</code>). Valori disponibili da <code>/pois/categories</code>.</td></tr>
                     <tr><td><code>schedaType</code></td><td>No</td><td>Filtra per tipo scheda: <code>base</code>, <code>unlockable</code>, <code>livemuseum</code>, <code>community</code>.</td></tr>
+                    <tr><td><code>withStory</code></td><td>No</td><td><code>1</code> o <code>true</code> seleziona solo i POI con una Story pubblicata.</td></tr>
                     <tr><td><code>type</code></td><td>No</td><td>Filtra per tipologia esatta (es. <code>cappella</code>, <code>chiesa</code>).</td></tr>
                     <tr><td><code>services</code></td><td>No</td><td>Filtra per servizio offerto. Stringa singola o array (es. <code>services[]=Visite+guidate</code>). Valori: <code>Bookshop</code>, <code>Visite guidate</code>, <code>Accesso libero</code>, ecc.</td></tr>
                     <tr><td><code>city</code></td><td>No</td><td>Filtra per comune esatto (es. <code>Milano</code>).</td></tr>
@@ -499,7 +500,7 @@ curl -s http://localhost:8091/api/v1/users/check
             </table>
 
             <h3><span class="method get">GET</span> <span class="path">/api/v1/pois/pins</span></h3>
-            <p>Restituisce i POI geolocalizzati come array JSON in streaming, con i soli campi <code>id</code>, <code>lat</code>, <code>lng</code>. Accetta i filtri opzionali <code>category</code> (il valore <code>name_it</code> da <code>/pois/categories</code>) e <code>schedaType</code> (<code>base</code>, <code>unlockable</code>, <code>livemuseum</code>, <code>community</code>). Se presenti entrambi, il POI deve soddisfare entrambi i filtri. Senza filtri restituisce tutti i pin.</p>
+            <p>Restituisce i POI geolocalizzati come array JSON in streaming, con i soli campi <code>id</code>, <code>lat</code>, <code>lng</code>. Puoi combinare i filtri opzionali <code>category</code> (il valore <code>name_it</code> da <code>/pois/categories</code>), <code>schedaType</code> (<code>base</code>, <code>unlockable</code>, <code>livemuseum</code>, <code>community</code>) e <code>withStory=1</code> per i soli POI con Story pubblicata. Senza filtri restituisce tutti i pin.</p>
             <pre><code>curl "{{baseUrl}}/api/v1/pois/pins?category=Museo&amp;schedaType=base"</code></pre>
             <pre><code>[{"id":1,"lat":42.400776,"lng":13.305769},{"id":2,"lat":41.889111,"lng":13.473806},...]
 </code></pre>
@@ -511,7 +512,7 @@ curl -s http://localhost:8091/api/v1/users/check
                 <tbody>
                     <tr><td><code>bbox</code></td><td>Si</td><td>Viewport: <code>south,west,north,east</code>.</td></tr>
                     <tr><td><code>zoom</code></td><td>Si</td><td>Livello zoom mappa (1–20). Determina la dimensione della cella di clustering.</td></tr>
-                    <tr><td><code>category</code>, <code>schedaType</code>, <code>services</code>, <code>city</code>, <code>province</code>, <code>region</code></td><td>No</td><td>Stessi filtri di <code>pois/list</code>.</td></tr>
+                    <tr><td><code>category</code>, <code>schedaType</code>, <code>withStory</code>, <code>services</code>, <code>city</code>, <code>province</code>, <code>region</code></td><td>No</td><td>Stessi filtri di <code>pois/list</code>, applicati prima del clustering.</td></tr>
                 </tbody>
             </table>
             <pre><code>curl "http://localhost:8091/api/v1/pois/cluster?bbox=41.85,12.4,42.0,12.6&zoom=10"</code></pre>
@@ -561,13 +562,14 @@ curl -s http://localhost:8091/api/v1/users/check
             <p>Supporta due modalita:</p>
             <ul>
                 <li><strong>Paginata</strong> (consigliata): passare <code>page</code> e opzionalmente <code>per_page</code> (default 100, max 500). La risposta include un oggetto <code>meta</code> con <code>total</code>, <code>page</code>, <code>per_page</code>, <code>last_page</code>, <code>has_more</code> e <code>paginated: true</code>.</li>
-                <li><strong>Streaming legacy</strong>: senza <code>page</code>, restituisce tutti i record in streaming JSON. La risposta include <code>meta.paginated: false</code>. Usare solo per export bulk.</li>
+                <li><strong>Streaming legacy</strong>: senza <code>page</code>, restituisce i record in streaming JSON. La risposta include <code>meta.paginated: false</code>. Usare solo per export bulk.</li>
             </ul>
             <table>
                 <thead><tr><th>Parametro query</th><th>Obbligo</th><th>Note</th></tr></thead>
                 <tbody>
                     <tr><td><code>page</code></td><td>No</td><td>Numero di pagina (intera &ge;1). Se assente, attiva la modalita streaming.</td></tr>
                     <tr><td><code>per_page</code> / <code>limit</code></td><td>No</td><td>Elementi per pagina. Default 100, max 500.</td></tr>
+                    <tr><td><code>withStory</code></td><td>No</td><td><code>1</code> o <code>true</code> seleziona i POI con Story pubblicata in entrambe le modalità.</td></tr>
                 </tbody>
             </table>
             <pre><code># Modalita paginata
@@ -632,6 +634,7 @@ curl "http://localhost:8091/api/v1/pois/all" \
                     <tr><td><code>per_page</code> / <code>limit</code></td><td>No</td><td>Elementi per pagina. Default 100, max 500.</td></tr>
                     <tr><td><code>category</code></td><td>No</td><td>Filtra per categoria esatta (es. <code>Chiesa</code>, <code>Museo</code>). Combinabile con <code>q</code>.</td></tr>
                     <tr><td><code>schedaType</code></td><td>No</td><td><code>base</code>, <code>unlockable</code>, <code>livemuseum</code>, <code>community</code>.</td></tr>
+                    <tr><td><code>withStory</code></td><td>No</td><td><code>1</code> o <code>true</code> seleziona solo i POI con una Story pubblicata. Con <code>0</code>, <code>false</code> o parametro assente il filtro è disattivato.</td></tr>
                     <tr><td><code>services</code></td><td>No</td><td>Servizio offerto, stringa o array. Valori da <code>/pois/services</code>.</td></tr>
                     <tr><td><code>city</code></td><td>No</td><td>Filtra per comune esatto (es. <code>Roma</code>).</td></tr>
                     <tr><td><code>province</code></td><td>No</td><td>Filtra per provincia esatta.</td></tr>
@@ -639,6 +642,7 @@ curl "http://localhost:8091/api/v1/pois/all" \
                 </tbody>
             </table>
             <p class="note"><code>meta.filters</code> (con <code>categories</code> e <code>services</code> disponibili nei risultati) è incluso solo nelle chiamate senza <code>q</code>, utile per popolare i filtri dinamicamente nel frontend.</p>
+            <pre><code>curl "{{baseUrl}}/api/v1/pois/search?withStory=1&amp;page=1&amp;per_page=20"</code></pre>
             <pre><code>curl "http://localhost:8091/api/v1/pois/search?q=Amiternum&page=1&per_page=100" \
   -H "Accept: application/json"</code></pre>
             <pre><code>{

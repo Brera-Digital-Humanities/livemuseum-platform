@@ -1895,9 +1895,22 @@ function lmApplyPoiCategoryAndSchedaTypeFilters($query, Request $request)
     return $query;
 }
 
+function lmApplyPoiStoryFilter($query, Request $request)
+{
+    if ($request->boolean('withStory')) {
+        $query->whereIn('quivi_poi_pois.id', Db::table('quivi_poi_stories')
+            ->select('poi_id')
+            ->where('is_published', true)
+            ->whereNotNull('poi_id'));
+    }
+
+    return $query;
+}
+
 function lmApplyPoiFilters($query, Request $request)
 {
     lmApplyPoiCategoryAndSchedaTypeFilters($query, $request);
+    lmApplyPoiStoryFilter($query, $request);
 
     if ($request->filled('type')) {
         $query->where('type', $request->input('type'));
@@ -2328,32 +2341,36 @@ Route::group(['prefix' => 'api/v1/pois'], function () {
             return $error;
         }
 
-        // Paginated mode: ?page=N[&per_page=N]
-        if ($request->filled('page')) {
-            $validator = Validator::make($request->all(), [
+        $paginated = $request->filled('page');
+        $rules = ['withStory' => 'nullable|in:0,1,true,false'];
+        if ($paginated) {
+            $rules += [
                 'page'       => 'integer|min:1',
                 'per_page'   => 'nullable|integer|min:1|max:500',
                 'limit'      => 'nullable|integer|min:1|max:500',
                 'category'   => 'nullable|string',
                 'schedaType' => 'nullable|string|in:base,unlockable,livemuseum,community',
                 'scheda_type'=> 'nullable|string|in:base,unlockable,livemuseum,community',
-            ]);
+            ];
+        }
 
-            if ($validator->fails()) {
-                return Response::json(['errors' => $validator->errors()], 422);
-            }
+        $validator = Validator::make($request->all(), $rules);
+        if ($validator->fails()) {
+            return Response::json(['errors' => $validator->errors()], 422);
+        }
 
+        $withStory = $request->boolean('withStory');
+        if ($paginated) {
             ['page' => $page, 'perPage' => $perPage, 'offset' => $offset] = lmPageParams($request, 100, 500);
 
+            $query = lmApplyPoiFilters(lmPoiBaseQuery(), $request);
             $filterParams = $request->only(['category', 'schedaType', 'scheda_type', 'type', 'services', 'city', 'province', 'region']);
             $countCacheKey = 'lm_poi_all_count_' . md5(serialize($filterParams));
-            $total = (int) Cache::remember($countCacheKey, 120, function () use ($request) {
-                return (int) lmApplyPoiFilters(lmPoiBaseQuery(), $request)->count();
-            });
+            $total = $withStory
+                ? (int) $query->count()
+                : (int) Cache::remember($countCacheKey, 120, fn() => $query->count());
 
-            $rows = lmPoiBaseQuery();
-            lmApplyPoiFilters($rows, $request);
-            $rows  = $rows->orderBy('id')->limit($perPage)->offset($offset)->get();
+            $rows  = $query->orderBy('id')->limit($perPage)->offset($offset)->get();
             $items = lmPoiResponses($rows, ['related' => 'compact']);
 
             return Response::json([
@@ -2369,18 +2386,19 @@ Route::group(['prefix' => 'api/v1/pois'], function () {
             ]);
         }
 
-        // Legacy streaming mode: returns all records (no filters applied)
-        $total = (int) Cache::remember('lm_poi_total_count', 120, function () {
-            return (int) Db::table('quivi_poi_pois')->whereNull('deleted_at')->count();
-        });
+        // Legacy streaming mode also supports the Story filter for exports.
+        $query = lmApplyPoiStoryFilter(lmPoiBaseQuery(), $request);
+        $total = $withStory
+            ? (int) $query->count()
+            : (int) Cache::remember('lm_poi_total_count', 120, fn() => $query->count());
 
-        return Response::stream(function () use ($total) {
+        return Response::stream(function () use ($query, $total) {
             set_time_limit(0);
             $first = true;
 
             echo '{"data":[';
 
-            lmPoiBaseQuery()
+            $query
                 ->orderBy('id')
                 ->chunk(500, function ($rows) use (&$first) {
                     foreach ($rows as $row) {
@@ -2411,6 +2429,7 @@ Route::group(['prefix' => 'api/v1/pois'], function () {
             'category'   => 'nullable|string',
             'schedaType' => 'nullable|string|in:base,unlockable,livemuseum,community',
             'scheda_type'=> 'nullable|string|in:base,unlockable,livemuseum,community',
+            'withStory'  => 'nullable|in:0,1,true,false',
             'type'       => 'nullable|string',
             'services'   => 'nullable',
             'city'       => 'nullable|string',
@@ -2501,6 +2520,7 @@ Route::group(['prefix' => 'api/v1/pois'], function () {
             'category'    => 'nullable|string',
             'schedaType'  => 'nullable|string|in:' . implode(',', lmPoiSchedaTypes()),
             'scheda_type' => 'nullable|string|in:' . implode(',', lmPoiSchedaTypes()),
+            'withStory'   => 'nullable|in:0,1,true,false',
         ]);
 
         if ($validator->fails()) {
@@ -2513,7 +2533,8 @@ Route::group(['prefix' => 'api/v1/pois'], function () {
             ->whereNotNull('lat')
             ->whereNotNull('lng');
 
-        $cursor = lmApplyPoiCategoryAndSchedaTypeFilters($query, $request)->cursor();
+        lmApplyPoiCategoryAndSchedaTypeFilters($query, $request);
+        $cursor = lmApplyPoiStoryFilter($query, $request)->cursor();
 
         return Response::stream(function () use ($cursor) {
             echo '[';
@@ -2529,8 +2550,9 @@ Route::group(['prefix' => 'api/v1/pois'], function () {
 
     Route::get('cluster', function (Request $request) {
         $validator = Validator::make($request->all(), [
-            'bbox' => 'required|string',
-            'zoom' => 'required|integer|min:1|max:20',
+            'bbox'      => 'required|string',
+            'zoom'      => 'required|integer|min:1|max:20',
+            'withStory' => 'nullable|in:0,1,true,false',
         ]);
 
         if ($validator->fails()) {
@@ -2633,6 +2655,7 @@ Route::group(['prefix' => 'api/v1/pois'], function () {
             'category'   => 'nullable|string',
             'schedaType' => 'nullable|string|in:base,unlockable,livemuseum,community',
             'scheda_type'=> 'nullable|string|in:base,unlockable,livemuseum,community',
+            'withStory'  => 'nullable|in:0,1,true,false',
             'type'       => 'nullable|string',
             'services'   => 'nullable',
             'city'       => 'nullable|string',
