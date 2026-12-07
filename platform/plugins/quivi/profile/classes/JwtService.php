@@ -7,11 +7,14 @@ class JwtService
 {
     protected const ALGORITHM = 'HS256';
 
-    public function issueForUser(User $user, ?int $ttl = null): array
+    public function issueForUser(User $user, ?int $ttl = null, ?string $sessionId = null, ?int $sessionExpiresAt = null): array
     {
         $issuedAt = time();
         $ttl = $ttl ?: (int) env('JWT_TTL', 60);
         $expiresAt = $issuedAt + ($ttl * 60);
+        if ($sessionExpiresAt !== null) {
+            $expiresAt = min($expiresAt, $sessionExpiresAt);
+        }
 
         $payload = [
             'iss' => config('app.url'),
@@ -22,10 +25,25 @@ class JwtService
             'jti' => bin2hex(random_bytes(16)),
         ];
 
+        if ($sessionId !== null) {
+            $payload['sid'] = $sessionId;
+        }
+
         return [
             'token' => $this->encode($payload),
             'token_type' => 'bearer',
             'expires_in' => $expiresAt - $issuedAt,
+        ];
+    }
+
+    public function accessResponseForUser(User $user, ?string $sessionId = null, ?int $sessionExpiresAt = null): array
+    {
+        $token = $this->issueForUser($user, null, $sessionId, $sessionExpiresAt);
+
+        return [
+            'access_token' => $token['token'],
+            'token_type' => $token['token_type'],
+            'expires_in' => $token['expires_in'],
         ];
     }
 

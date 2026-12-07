@@ -72,3 +72,6 @@
 1.0.25:
     - 'Import the Explorer posts of the WordPress blog as editorial sheets'
     - import_wp_explorer_stories.php
+1.0.26:
+    - 'Add lookup indexes for POI slugs and codes'
+    - poi_identifier_indexes.php

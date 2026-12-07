@@ -261,7 +261,8 @@
                 "users",
                 "login"
               ]
-            }
+            },
+            "description": "Returns an access JWT with expires_in expressed in seconds. The default lifetime is 3600 seconds (60 minutes), configurable via JWT_TTL in minutes."
           },
           "response": []
         },
@@ -515,6 +516,7 @@
                 "refresh"
               ]
             },
+            "description": "Send a valid access JWT before it expires. A successful response contains access_token, token_type and expires_in in seconds. Postman saves the new access token. An expired JWT receives 401 and requires a new login.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -536,7 +538,8 @@
               "script": {
                 "exec": [
                   "pm.test('status is 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('success true', function () { pm.expect(pm.response.json().success).to.eql(true); });"
+                  "pm.test('success true', function () { pm.expect(pm.response.json().success).to.eql(true); });",
+                  "if (pm.response.code === 200) { pm.collectionVariables.unset('accessToken'); }"
                 ],
                 "type": "text/javascript"
               }
@@ -566,6 +569,7 @@
                 "logout"
               ]
             },
+            "description": "Returns success for a valid access JWT. Postman clears its stored copy. In the standard JWT flow the issued token remains valid until it expires.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -576,6 +580,97 @@
                 }
               ]
             }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Users - Persistent Mobile Session",
+      "description": "The session expires after 30 days without a successful refresh, with a maximum of 90 days from login. Run a single refresh at a time and replace both tokens after each successful refresh. Reusing a rotated refresh token revokes the session.",
+      "item": [
+        {
+          "name": "Mobile login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('mobile tokens issued', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const tokens = pm.response.json();",
+                  "  pm.expect(tokens).to.include.all.keys('access_token', 'refresh_token', 'expires_in', 'refresh_expires_in');",
+                  "  pm.collectionVariables.set('accessToken', tokens.access_token);",
+                  "  pm.collectionVariables.set('mobileRefreshToken', tokens.refresh_token);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": { "type": "noauth" },
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Accept", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"login\": \"{{login}}\",\n  \"password\": \"{{password}}\",\n  \"mobile_session\": true\n}" },
+            "url": "{{baseUrl}}/api/v1/users/login"
+          },
+          "response": []
+        },
+        {
+          "name": "Rotate mobile tokens",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('mobile tokens rotated', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  const tokens = pm.response.json();",
+                  "  pm.expect(tokens).to.include.all.keys('access_token', 'refresh_token', 'expires_in', 'refresh_expires_in');",
+                  "  pm.expect(tokens.refresh_token).to.not.eql(pm.collectionVariables.get('mobileRefreshToken'));",
+                  "  pm.collectionVariables.set('accessToken', tokens.access_token);",
+                  "  pm.collectionVariables.set('mobileRefreshToken', tokens.refresh_token);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": { "type": "noauth" },
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Accept", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"refresh_token\": \"{{mobileRefreshToken}}\"\n}" },
+            "url": "{{baseUrl}}/api/v1/users/refresh",
+            "description": "The refresh token goes in the JSON body and authenticates the request even after the access JWT expires."
+          },
+          "response": []
+        },
+        {
+          "name": "Revoke mobile session",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('mobile session revoked', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().success).to.eql(true);",
+                  "  pm.collectionVariables.unset('accessToken');",
+                  "  pm.collectionVariables.unset('mobileRefreshToken');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": { "type": "noauth" },
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Accept", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"refresh_token\": \"{{mobileRefreshToken}}\"\n}" },
+            "url": "{{baseUrl}}/api/v1/users/logout"
           },
           "response": []
         }
@@ -1010,7 +1105,7 @@
           "response": []
         },
         {
-          "name": "Get all pins (map testing)",
+          "name": "Get map pins",
           "request": {
             "method": "GET",
             "header": [
@@ -1029,9 +1124,21 @@
                 "v1",
                 "pois",
                 "pins"
+              ],
+              "query": [
+                {
+                  "key": "category",
+                  "value": "Museo",
+                  "disabled": true
+                },
+                {
+                  "key": "schedaType",
+                  "value": "base",
+                  "disabled": true
+                }
               ]
             },
-            "description": "Full list of all POIs with id, lat, lng only. For client-side map rendering without clustering. Streaming JSON array (~7MB, ~156k points). No parameters.\nResponse: [{\"id\":1,\"lat\":42.4,\"lng\":13.3},...]"
+            "description": "Streaming JSON array of geolocated map pins with id, lat and lng. Optional filters: category (name_it from /pois/categories) and schedaType (base, unlockable, livemuseum, community). Enable either or both query parameters to filter the pins.\nResponse: [{\"id\":1,\"lat\":42.4,\"lng\":13.3},...]"
           },
           "response": []
         },
@@ -3281,6 +3388,11 @@
     },
     {
       "key": "accessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "mobileRefreshToken",
       "value": "",
       "type": "string"
     },

@@ -3,3 +3,6 @@
 1.0.2:
     - Add birth date to frontend users.
     - users_add_birth_date.php
+1.0.3:
+    - Add persistent mobile sessions.
+    - create_mobile_sessions_table.php

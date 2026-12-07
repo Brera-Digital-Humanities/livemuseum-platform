@@ -282,6 +282,7 @@
                     <tr><td><code>birth_date</code></td><td>Si</td><td><code>YYYY-MM-DD</code>, precedente a oggi.</td></tr>
                     <tr><td><code>password</code></td><td>Si</td><td>Confermata da <code>password_confirmation</code>.</td></tr>
                     <tr><td><code>password_confirmation</code></td><td>Si</td><td>Deve combaciare con <code>password</code>.</td></tr>
+                    <tr><td><code>mobile_session</code></td><td>No</td><td>Booleano. Con <code>true</code>, emette una sessione mobile se la registrazione autentica subito l'utente.</td></tr>
                 </tbody>
             </table>
             <pre><code>curl -X POST http://localhost:8091/api/v1/users/register \
@@ -299,13 +300,14 @@
                 <span class="method post">POST</span>
                 <span class="path">/api/v1/users/login</span>
             </div>
-            <p>Autentica un utente e restituisce un token JWT.</p>
+            <p>Autentica un utente e restituisce il JWT nel campo <code>access_token</code>. <code>expires_in</code> indica la durata del token in secondi. Il valore predefinito è 3600 secondi (60 minuti), configurabile lato server con <code>JWT_TTL</code> in minuti.</p>
             <table>
                 <thead><tr><th>Campo</th><th>Obbligo</th><th>Note</th></tr></thead>
                 <tbody>
                     <tr><td><code>login</code></td><td>Uno tra login/email</td><td>Username o email, in base alla configurazione User.</td></tr>
                     <tr><td><code>email</code></td><td>Uno tra login/email</td><td>Alternativa a <code>login</code>.</td></tr>
                     <tr><td><code>password</code></td><td>Si</td><td>Password utente.</td></tr>
+                    <tr><td><code>mobile_session</code></td><td>No</td><td>Booleano. Con <code>true</code>, attiva la sessione mobile persistente.</td></tr>
                 </tbody>
             </table>
             <pre><code>curl -X POST http://localhost:8091/api/v1/users/login \
@@ -317,6 +319,25 @@
   "expires_in": 3600,
   "user": {}
 }</code></pre>
+        </section>
+
+        <section>
+            <h2>Sessione mobile persistente</h2>
+            <p>Invia <code>"mobile_session": true</code> al login. La risposta aggiunge <code>refresh_token</code> e <code>refresh_expires_in</code> (secondi). Continua a usare <code>access_token</code> come Bearer per le chiamate protette.</p>
+            <pre><code>curl -X POST "{{baseUrl}}/api/v1/users/login" \
+  -H "Content-Type: application/json" \
+  -d '{"login":"mario@example.com","password":"PASSWORD","mobile_session":true}'</code></pre>
+            <p>La sessione scade dopo 30 giorni senza un refresh riuscito. Ogni rinnovo riapre la finestra fino al limite di 90 giorni dal login. Dopo una scadenza serve un nuovo login.</p>
+
+            <h3><span class="method post">POST</span> <span class="path">/api/v1/users/refresh</span></h3>
+            <p>Invia il refresh token nel corpo JSON. La richiesta funziona anche dopo la scadenza del JWT e restituisce una nuova coppia di token e le relative durate.</p>
+            <pre><code>curl -X POST "{{baseUrl}}/api/v1/users/refresh" \
+  -H "Content-Type: application/json" \
+  -d '{"refresh_token":"REFRESH_TOKEN"}'</code></pre>
+            <p>Conserva il refresh token nello storage sicuro del dispositivo e sostituiscilo a ogni risposta riuscita. Se una chiamata restituisce <code>401</code> perché il JWT è scaduto, esegui un solo refresh per sessione e riprova la chiamata con il nuovo JWT. Le richieste parallele devono attendere lo stesso rinnovo. Il riuso di un refresh token già sostituito revoca la sessione. Token scaduti o revocati restituiscono <code>401</code>.</p>
+
+            <h3><span class="method post">POST</span> <span class="path">/api/v1/users/logout</span></h3>
+            <p>Invia il refresh token nel corpo JSON oppure il JWT mobile ancora valido come Bearer. Il server revoca la sessione e il client elimina entrambi i token.</p>
         </section>
 
         <section>
@@ -355,14 +376,14 @@ curl -s -X DELETE http://localhost:8091/api/v1/comments/9/report \
   -H "Authorization: Bearer $TOKEN"
 # → {"comment_id":9,"reported":false,"reports_count":0,"is_hidden":false}
 
-# 6. LOGOUT — invalida il token
+# 6. LOGOUT — elimina il token dal client
 curl -s -X POST http://localhost:8091/api/v1/users/logout \
   -H "Authorization: Bearer $TOKEN"
 # → {"success":true}
+unset TOKEN
 
-# Dopo logout il token non è più valido
-curl -s http://localhost:8091/api/v1/users/check \
-  -H "Authorization: Bearer $TOKEN"
+# Verifica lo stato senza inviare il token
+curl -s http://localhost:8091/api/v1/users/check
 # → {"logged":false}</code></pre>
         </section>
 
@@ -403,10 +424,13 @@ curl -s http://localhost:8091/api/v1/users/check \
   -d birth_date="1990-05-20"</code></pre>
 
             <h3><span class="method post">POST</span> <span class="path">/api/v1/users/refresh</span></h3>
-            <p>Emette un nuovo JWT per l'utente autenticato.</p>
+            <p>Per il flusso standard, invia il JWT corrente nell'header <code>Authorization</code> prima che scada. La risposta <code>200</code> contiene <code>access_token</code>, <code>token_type</code> ed <code>expires_in</code>. Usa il nuovo <code>access_token</code> per le chiamate successive.</p>
+            <pre><code>curl -X POST http://localhost:8091/api/v1/users/refresh \
+  -H "Authorization: Bearer $TOKEN"</code></pre>
+            <p>Un JWT scaduto riceve <code>401</code> con <code>{"error":"Token has expired."}</code>. In questo caso serve un nuovo login.</p>
 
             <h3><span class="method post">POST</span> <span class="path">/api/v1/users/logout</span></h3>
-            <p>Con JWT stateless risponde <code>{"success": true}</code>. Il client deve eliminare il token locale.</p>
+            <p>Nel flusso standard risponde <code>{"success": true}</code> e il client elimina il token locale. Il JWT standard già emesso resta valido fino alla sua scadenza.</p>
         </section>
 
         <section>
@@ -469,8 +493,8 @@ curl -s http://localhost:8091/api/v1/users/check \
             </table>
 
             <h3><span class="method get">GET</span> <span class="path">/api/v1/pois/pins</span></h3>
-            <p>Lista completa di tutti i POI con solo <code>id</code>, <code>lat</code>, <code>lng</code>. Pensato per il rendering client-side della mappa senza clustering. Risposta in streaming JSON (~7MB, ~156k punti). Nessun parametro.</p>
-            <pre><code>curl "{{baseUrl}}/api/v1/pois/pins"</code></pre>
+            <p>Restituisce i POI geolocalizzati come array JSON in streaming, con i soli campi <code>id</code>, <code>lat</code>, <code>lng</code>. Accetta i filtri opzionali <code>category</code> (il valore <code>name_it</code> da <code>/pois/categories</code>) e <code>schedaType</code> (<code>base</code>, <code>unlockable</code>, <code>livemuseum</code>, <code>community</code>). Se presenti entrambi, il POI deve soddisfare entrambi i filtri. Senza filtri restituisce tutti i pin.</p>
+            <pre><code>curl "{{baseUrl}}/api/v1/pois/pins?category=Museo&amp;schedaType=base"</code></pre>
             <pre><code>[{"id":1,"lat":42.400776,"lng":13.305769},{"id":2,"lat":41.889111,"lng":13.473806},...]
 </code></pre>
 
@@ -481,7 +505,7 @@ curl -s http://localhost:8091/api/v1/users/check \
                 <tbody>
                     <tr><td><code>bbox</code></td><td>Si</td><td>Viewport: <code>south,west,north,east</code>.</td></tr>
                     <tr><td><code>zoom</code></td><td>Si</td><td>Livello zoom mappa (1–20). Determina la dimensione della cella di clustering.</td></tr>
-                    <tr><td><code>category</code>, <code>services</code>, <code>city</code>, <code>province</code>, <code>region</code></td><td>No</td><td>Stessi filtri di <code>pois/list</code>.</td></tr>
+                    <tr><td><code>category</code>, <code>schedaType</code>, <code>services</code>, <code>city</code>, <code>province</code>, <code>region</code></td><td>No</td><td>Stessi filtri di <code>pois/list</code>.</td></tr>
                 </tbody>
             </table>
             <pre><code>curl "http://localhost:8091/api/v1/pois/cluster?bbox=41.85,12.4,42.0,12.6&zoom=10"</code></pre>
@@ -863,21 +887,14 @@ curl "http://localhost:8091/api/v1/pois/search?region=Sicilia&per_page=5"</code>
 { "comment_id": 8, "reported": false, "reports_count": 0, "is_hidden": false }</code></pre>
 
             <h4>Come usare il token sul frontend</h4>
-            <p>Il token viene restituito da <code>POST /api/v1/users/login</code> nel campo <code>access_token</code>. Va salvato in <code>localStorage</code> e passato come header <code>Authorization</code> ad ogni chiamata autenticata.</p>
-            <pre><code>// 1. Login e salvataggio token
-const { access_token } = await fetch('/api/v1/users/login', {
+            <p>Passa l'<code>access_token</code> restituito dal login nell'header <code>Authorization</code> di ogni chiamata autenticata.</p>
+            <pre><code>// 1. Login
+const { access_token: token } = await fetch('/api/v1/users/login', {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify({ login: 'email@example.com', password: '...' })
 }).then(r => r.json())
-// access_token === "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9..."
-
-localStorage.setItem('access_token', access_token)
-
 // 2. Segnala commento
-const token = localStorage.getItem('access_token')
-// token === "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9..."
-
 await fetch(`/api/v1/comments/${commentId}/report`, {
   method: 'POST',
   headers: { 'Authorization': `Bearer ${token}` }

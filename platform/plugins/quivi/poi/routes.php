@@ -1826,7 +1826,7 @@ function lmPoiQueryMeta($query)
     ];
 }
 
-function lmApplyPoiFilters($query, Request $request)
+function lmApplyPoiCategoryAndSchedaTypeFilters($query, Request $request)
 {
     if ($request->filled('category')) {
         $query->where('category_app', $request->input('category'));
@@ -1836,6 +1836,13 @@ function lmApplyPoiFilters($query, Request $request)
     if ($schedaType) {
         $query->where('scheda_type', $schedaType);
     }
+
+    return $query;
+}
+
+function lmApplyPoiFilters($query, Request $request)
+{
+    lmApplyPoiCategoryAndSchedaTypeFilters($query, $request);
 
     if ($request->filled('type')) {
         $query->where('type', $request->input('type'));
@@ -2430,13 +2437,24 @@ Route::group(['prefix' => 'api/v1/pois'], function () {
         ]);
     });
 
-    Route::get('pins', function () {
-        $cursor = Db::table('quivi_poi_pois')
+    Route::get('pins', function (Request $request) {
+        $validator = Validator::make($request->all(), [
+            'category'    => 'nullable|string',
+            'schedaType'  => 'nullable|string|in:' . implode(',', lmPoiSchedaTypes()),
+            'scheda_type' => 'nullable|string|in:' . implode(',', lmPoiSchedaTypes()),
+        ]);
+
+        if ($validator->fails()) {
+            return Response::json(['errors' => $validator->errors()], 422);
+        }
+
+        $query = Db::table('quivi_poi_pois')
             ->select('id', 'lat', 'lng')
             ->whereNull('deleted_at')
             ->whereNotNull('lat')
-            ->whereNotNull('lng')
-            ->cursor();
+            ->whereNotNull('lng');
+
+        $cursor = lmApplyPoiCategoryAndSchedaTypeFilters($query, $request)->cursor();
 
         return Response::stream(function () use ($cursor) {
             echo '[';

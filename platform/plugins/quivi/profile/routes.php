@@ -5,10 +5,25 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Validator;
 use Quivi\Profile\Classes\JwtMiddleware;
 use Quivi\Profile\Classes\JwtService;
+use Quivi\Profile\Classes\MobileSessionService;
 use Quivi\Profile\Classes\UserResource;
 use Winter\Storm\Auth\AuthenticationException;
 use Winter\User\Models\Settings as UserSettings;
 use Winter\User\Models\User as UserModel;
+
+function lmProfileIssueTokens(UserModel $user, bool $mobileSession): array
+{
+    return $mobileSession
+        ? (new MobileSessionService())->start($user)
+        : (new JwtService())->accessResponseForUser($user);
+}
+
+function lmProfileRefreshTokenValidator(Request $request)
+{
+    $body = $request->isJson() ? $request->json()->all() : $request->request->all();
+
+    return Validator::make($body, ['refresh_token' => 'sometimes|required|string|max:1024']);
+}
 
 Route::group(['prefix' => 'api/v1/users'], function () {
     Route::get('check', function (Request $request) {
@@ -60,6 +75,7 @@ Route::group(['prefix' => 'api/v1/users'], function () {
             'email' => 'required|email|between:6,255|unique:users,email',
             'birth_date' => 'required|date_format:Y-m-d|before:today',
             'password' => 'required|string|between:' . UserModel::getMinPasswordLength() . ',255|confirmed',
+            'mobile_session' => 'sometimes|boolean',
         ]);
 
         if ($validator->fails()) {
@@ -108,13 +124,10 @@ Route::group(['prefix' => 'api/v1/users'], function () {
         ];
 
         if (!$response['requires_activation']) {
-            $token = (new JwtService())->issueForUser($user);
-            $response['access_token'] = $token['token'];
-            $response['token_type'] = $token['token_type'];
-            $response['expires_in'] = $token['expires_in'];
+            $response += lmProfileIssueTokens($user, $request->boolean('mobile_session'));
         }
 
-        return Response::json($response, 201);
+        return Response::json($response, 201)->header('Cache-Control', 'no-store');
     });
 
     Route::post('login', function (Request $request) {
@@ -122,6 +135,7 @@ Route::group(['prefix' => 'api/v1/users'], function () {
             'login' => 'required_without:email|string',
             'email' => 'required_without:login|email',
             'password' => 'required|string',
+            'mobile_session' => 'sometimes|boolean',
         ]);
 
         if ($validator->fails()) {
@@ -149,14 +163,10 @@ Route::group(['prefix' => 'api/v1/users'], function () {
             $user->touchIpAddress($request->ip());
         }
 
-        $token = (new JwtService())->issueForUser($user);
+        $tokens = lmProfileIssueTokens($user, $request->boolean('mobile_session'));
 
-        return Response::json([
-            'access_token' => $token['token'],
-            'token_type' => $token['token_type'],
-            'expires_in' => $token['expires_in'],
-            'user' => UserResource::make($user),
-        ]);
+        return Response::json($tokens + ['user' => UserResource::make($user)])
+            ->header('Cache-Control', 'no-store');
     });
 
     Route::post('password/forgot', function (Request $request) {
@@ -232,6 +242,54 @@ Route::group(['prefix' => 'api/v1/users'], function () {
         return $response ?? Response::json(['logged' => false]);
     });
 
+    Route::post('refresh', function (Request $request) {
+        $validator = lmProfileRefreshTokenValidator($request);
+        if ($validator->fails()) {
+            return Response::json(['errors' => $validator->errors()], 422);
+        }
+
+        $token = $validator->validated()['refresh_token'] ?? null;
+        if ($token !== null) {
+            $tokens = (new MobileSessionService())->refresh($token);
+            return $tokens
+                ? Response::json($tokens)->header('Cache-Control', 'no-store')
+                : Response::json(['error' => 'Refresh token is invalid or expired.'], 401);
+        }
+
+        return (new JwtMiddleware())->handle($request, function ($request) {
+            if (isset($request->attributes->get('jwt_payload')['sid'])) {
+                return Response::json(['error' => 'Refresh token required for a mobile session.'], 401);
+            }
+
+            $user = $request->attributes->get('api_user');
+            return Response::json((new JwtService())->accessResponseForUser($user))
+                ->header('Cache-Control', 'no-store');
+        });
+    });
+
+    Route::post('logout', function (Request $request) {
+        $validator = lmProfileRefreshTokenValidator($request);
+        if ($validator->fails()) {
+            return Response::json(['errors' => $validator->errors()], 422);
+        }
+
+        $token = $validator->validated()['refresh_token'] ?? null;
+        if ($token !== null) {
+            return (new MobileSessionService())->revokeWithRefreshToken($token)
+                ? Response::json(['success' => true])
+                : Response::json(['error' => 'Refresh token is invalid.'], 401);
+        }
+
+        return (new JwtMiddleware())->handle($request, function ($request) {
+            $sessionId = $request->attributes->get('jwt_payload')['sid'] ?? null;
+            if ($sessionId !== null) {
+                (new MobileSessionService())->revoke($sessionId, $request->attributes->get('api_user'));
+            }
+
+            return Response::json(['success' => true]);
+        });
+    });
+
     Route::group(['middleware' => [JwtMiddleware::class]], function () {
         Route::get('logged', function (Request $request) {
             return Response::json(UserResource::make($request->attributes->get('api_user')));
@@ -263,20 +321,6 @@ Route::group(['prefix' => 'api/v1/users'], function () {
             $user->save();
 
             return Response::json(UserResource::make($user->fresh()));
-        });
-
-        Route::post('refresh', function (Request $request) {
-            $token = (new JwtService())->issueForUser($request->attributes->get('api_user'));
-
-            return Response::json([
-                'access_token' => $token['token'],
-                'token_type' => $token['token_type'],
-                'expires_in' => $token['expires_in'],
-            ]);
-        });
-
-        Route::post('logout', function () {
-            return Response::json(['success' => true]);
         });
     });
 });

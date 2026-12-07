@@ -6,6 +6,8 @@ use Winter\User\Models\User;
 
 class Plugin extends PluginBase
 {
+    public $require = ['Winter.User'];
+
     public function boot()
     {
         $this->app->booted(function () {
