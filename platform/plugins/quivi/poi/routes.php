@@ -9,6 +9,8 @@ use Quivi\Poi\Models\Poi as PoiModel;
 use System\Models\File as SystemFile;
 use Quivi\Profile\Classes\JwtMiddleware;
 
+const LM_POI_DETAIL_PICTURES_LIMIT = 4;
+
 function lmMockBadges()
 {
     return [
@@ -209,7 +211,7 @@ function lmMockPictures()
     }, $pictures);
 }
 
-function lmPoiSelectedColumns($includeRaw = false)
+function lmPoiSelectedColumns()
 {
     $columns = [
         'id',
@@ -251,9 +253,18 @@ function lmPoiSelectedColumns($includeRaw = false)
         'story_updated_at',
     ];
 
-    if ($includeRaw) {
-        $columns[] = 'raw_data';
-    }
+    // Transfer only the source image fields needed for the gallery and its count.
+    $columns[] = Db::raw("JSON_OBJECT(
+        'immagine', raw_data->'$.immagine',
+        'immagine_commons', raw_data->'$.immagine_commons',
+        'immagini', raw_data->'$.immagini',
+        'immagini_iiif', raw_data->'$.immagini_iiif'
+    ) AS gallery_image_data");
+
+    $columns[] = lmPictureTableExists()
+        ? Db::raw('(SELECT COUNT(*) FROM quivi_poi_pictures
+            WHERE poi_id = quivi_poi_pois.id AND deleted_at IS NULL) AS stored_pictures_count')
+        : Db::raw('0 AS stored_pictures_count');
 
     return array_merge($columns, lmPoiImageAttachmentColumns());
 }
@@ -277,10 +288,10 @@ function lmPoiImageAttachmentColumns()
     ];
 }
 
-function lmPoiBaseQuery($includeRaw = false)
+function lmPoiBaseQuery()
 {
     return Db::table('quivi_poi_pois')
-        ->select(lmPoiSelectedColumns($includeRaw))
+        ->select(lmPoiSelectedColumns())
         ->whereNull('deleted_at');
 }
 
@@ -413,7 +424,12 @@ function lmPoiImageUrl($row)
         return $imageUrl;
     }
 
-    return 'https://picsum.photos/seed/lm-poi-' . (int) $row->id . '/1200/900';
+    return lmPoiPlaceholderImageUrl((int) $row->id);
+}
+
+function lmPoiPlaceholderImageUrl(int $poiId): string
+{
+    return 'https://picsum.photos/seed/lm-poi-' . $poiId . '/1200/900';
 }
 
 function lmPoiAttachedImageUrl($row)
@@ -1144,7 +1160,7 @@ function lmStoredPictureCount($poiId = null)
     return (int) $q->count();
 }
 
-function lmStoredPicturesForPoi($poiId, $limit = 2)
+function lmStoredPicturesForPoi($poiId, int $limit)
 {
     if (!lmPictureTableExists()) {
         return [];
@@ -1538,38 +1554,32 @@ function lmPoiRawImages(array $rawData)
     return array_values(array_unique(array_filter($images)));
 }
 
-function lmPoiPictures($poi, array $rawData = [], $compact = false)
+function lmPoiGalleryFallbackUrls($row, string $imageUrl): array
 {
-    if (!$compact) {
-        $storedPictures = lmPictureResponses(lmStoredPicturesForPoi($poi['id'], 2), false, true);
-        if ($storedPictures) {
-            return $storedPictures;
-        }
+    $rawData = lmPoiJsonDecode($row->gallery_image_data ?? null) ?: [];
+    $images = lmPoiRawImages($rawData);
+    if ($imageUrl !== lmPoiPlaceholderImageUrl((int) $row->id)) {
+        array_unshift($images, $imageUrl);
     }
 
-    $images = array_values(array_unique(array_filter(array_merge(
-        [$poi['image_url']],
-        lmPoiRawImages($rawData)
-    ))));
+    return array_slice(array_values(array_unique($images)), 0, LM_POI_DETAIL_PICTURES_LIMIT);
+}
 
-    if (!$images) {
-        $images[] = 'https://picsum.photos/seed/lm-poi-' . (int) $poi['id'] . '-picture-1/1200/900';
-    }
-
-    $images = array_slice($images, 0, $compact ? 1 : 2);
+function lmPoiFallbackPictures(int $poiId, array $images, bool $compact = false): array
+{
     $pictures = [];
 
     foreach ($images as $index => $image) {
-        $id = ((int) $poi['id'] * 10) + $index + 1;
+        $id = ($poiId * 10) + $index + 1;
 
         $pictures[] = [
             'id' => $id,
-            'poi_id' => (int) $poi['id'],
+            'poi_id' => $poiId,
             'user' => $compact
-                ? lmMockUserSummary((((int) $poi['id'] + $index) % 4) + 1)
-                : lmMockUser((((int) $poi['id'] + $index) % 4) + 1),
+                ? lmMockUserSummary((($poiId + $index) % 4) + 1)
+                : lmMockUser((($poiId + $index) % 4) + 1),
             'picture' => $image,
-            'created_at' => date('c', strtotime('-' . (((int) $poi['id'] + $index) % 20) . ' days')),
+            'created_at' => date('c', strtotime('-' . (($poiId + $index) % 20) . ' days')),
             'caption' => null,
             'exif_lat' => null,
             'exif_lng' => null,
@@ -1595,16 +1605,14 @@ function lmPoiPictures($poi, array $rawData = [], $compact = false)
 
 function lmPoiResponse($row, array $options = [])
 {
-    $rawData = lmPoiJsonDecode($row->raw_data ?? null) ?: [];
     $categoryName = lmPoiText($row->category_app ?? null, 'Altro');
     $category = lmPoiCategoryForName($categoryName, $row->type ?? null);
     $opening = lmPoiOpeningData($row->opening_hours ?? null);
     $title = lmPoiText($row->title ?? null, 'POI #' . (int) $row->id);
     $slug = lmPoiText($row->slug ?? null, lmPoiText($row->code ?? null, Str::slug($title) ?: 'poi-' . (int) $row->id));
     $imageUrl = lmPoiImageUrl($row);
-    $numPictures = isset($rawData['num_immagini']) && is_numeric($rawData['num_immagini'])
-        ? (int) $rawData['num_immagini']
-        : lmPoiMetric($row->id, 1, 25);
+    $storedPictures = (int) $row->stored_pictures_count;
+    $fallbackUrls = lmPoiGalleryFallbackUrls($row, $imageUrl);
 
     $poi = [
         'id' => (int) $row->id,
@@ -1634,7 +1642,7 @@ function lmPoiResponse($row, array $options = [])
         'related_links' => lmPoiLinks($row->related_links ?? null, 'label'),
         'external_links' => lmPoiLinks($row->external_links ?? null, 'label'),
         'services' => lmPoiServices($category['name_it']),
-        'num_pictures' => $numPictures,
+        'num_pictures' => $storedPictures ?: count($fallbackUrls),
         'num_likes' => lmPoiMetric($row->id, 60, 1800),
         'num_bookmarks' => lmPoiBookmarksNum($row->id, lmPoiMetric($row->id, 10, 400)),
         'num_comments' => lmPoiMetric($row->id, 2, 120),
@@ -1657,7 +1665,10 @@ function lmPoiResponse($row, array $options = [])
     $related = $options['related'] ?? 'full';
     if ($related) {
         $compact = $related === 'compact';
-        $pictures = lmPoiPictures($poi, $rawData, $compact);
+        $pictureLimit = $compact ? 1 : ($options['pictures_limit'] ?? 2);
+        $pictures = !$compact && $storedPictures > 0
+            ? lmPictureResponses(lmStoredPicturesForPoi($poi['id'], $pictureLimit), false, true)
+            : lmPoiFallbackPictures($poi['id'], array_slice($fallbackUrls, 0, $pictureLimit), $compact);
         $poi['last_picture'] = $pictures[0] ?? null;
         $poi['pictures'] = $pictures;
         $poi['likes'] = ['users' => $compact ? [] : [lmMockUser(1), lmMockUser(2), lmMockUser(4)]];
@@ -1707,6 +1718,7 @@ function lmPoiSummary($row)
     $categoryName = lmPoiText($row->category_app ?? null, 'Altro');
     $category     = lmPoiCategoryForName($categoryName, $row->type ?? null);
     $slug         = lmPoiText($row->slug ?? null, lmPoiText($row->code ?? null, 'poi-' . (int) $row->id));
+    $imageUrl     = lmPoiImageUrl($row);
 
     return [
         'id'            => (int) $row->id,
@@ -1720,8 +1732,8 @@ function lmPoiSummary($row)
         'province'      => lmPoiText($row->province ?? null),
         'lat'           => $row->lat !== null ? (float) $row->lat : null,
         'lng'           => $row->lng !== null ? (float) $row->lng : null,
-        'image_url'     => lmPoiImageUrl($row),
-        'num_pictures'  => lmPoiMetric($row->id, 1, 25),
+        'image_url'     => $imageUrl,
+        'num_pictures'  => (int) $row->stored_pictures_count ?: count(lmPoiGalleryFallbackUrls($row, $imageUrl)),
         'num_likes'     => lmPoiMetric($row->id, 60, 1800),
         'num_bookmarks' => lmPoiBookmarksNum($row->id, lmPoiMetric($row->id, 10, 400)),
         'num_comments'  => lmPoiMetric($row->id, 2, 120),
@@ -1736,7 +1748,7 @@ function lmPoiSummariesByIds(array $ids)
         return [];
     }
 
-    $rows = lmPoiBaseQuery(false)->whereIn('id', $ids)->get();
+    $rows = lmPoiBaseQuery()->whereIn('id', $ids)->get();
     $map  = [];
 
     foreach ($rows as $row) {
@@ -1760,7 +1772,7 @@ function lmPoiResponses($rows, array $options = [])
 function lmMockPois()
 {
     return lmPoiResponses(
-        lmPoiBaseQuery(false)
+        lmPoiBaseQuery()
             ->whereNotNull('lat')
             ->whereNotNull('lng')
             ->orderBy('id')
@@ -1898,7 +1910,7 @@ function lmZoomCellDeg(int $zoom): float
 
 function lmBboxPoisQuery(array $bbox, Request $request = null)
 {
-    $q = lmPoiBaseQuery(false)
+    $q = lmPoiBaseQuery()
         ->whereNotNull('lat')
         ->whereNotNull('lng')
         ->whereBetween('lat', [$bbox['south'], $bbox['north']])
@@ -1917,7 +1929,7 @@ function lmNearbyPois($lat, $lng, $limit = 100, Request $request = null)
     $lng = (float) $lng;
     $distanceSql = 'ROUND(6371000 * ACOS(LEAST(1, GREATEST(-1, COS(RADIANS(' . $lat . ')) * COS(RADIANS(lat)) * COS(RADIANS(lng) - RADIANS(' . $lng . ')) + SIN(RADIANS(' . $lat . ')) * SIN(RADIANS(lat)))))) AS distance';
 
-    $q = lmPoiBaseQuery(false)
+    $q = lmPoiBaseQuery()
         ->addSelect(Db::raw($distanceSql))
         ->whereNotNull('lat')
         ->whereNotNull('lng')
@@ -1931,10 +1943,10 @@ function lmNearbyPois($lat, $lng, $limit = 100, Request $request = null)
     return lmPoiResponses($q->get(), ['related' => 'full']);
 }
 
-function lmMockPoi($identifier)
+function lmFindPoiRow($identifier)
 {
     $identifier = trim((string) $identifier);
-    $query = lmPoiBaseQuery(true);
+    $query = lmPoiBaseQuery();
 
     if (ctype_digit($identifier)) {
         $query->where('id', (int) $identifier);
@@ -1947,15 +1959,19 @@ function lmMockPoi($identifier)
         });
     }
 
-    $row = $query->first();
+    return $query->first();
+}
 
+function lmMockPoi($identifier)
+{
+    $row = lmFindPoiRow($identifier);
     return $row ? lmPoiResponse($row, ['related' => 'full']) : null;
 }
 
 function lmSearchPoisQuery($query, Request $request = null)
 {
     $term = trim((string) $query);
-    $q    = lmPoiBaseQuery(false);
+    $q    = lmPoiBaseQuery();
 
     if (strlen($term) >= 3) {
         $safe    = str_replace(['\'', '"', '*', '+', '-', '~', '<', '>', '(', ')', '@'], ' ', $term);
@@ -2289,10 +2305,10 @@ Route::group(['prefix' => 'api/v1/pois'], function () {
             $filterParams = $request->only(['category', 'schedaType', 'scheda_type', 'type', 'services', 'city', 'province', 'region']);
             $countCacheKey = 'lm_poi_all_count_' . md5(serialize($filterParams));
             $total = (int) Cache::remember($countCacheKey, 120, function () use ($request) {
-                return (int) lmApplyPoiFilters(lmPoiBaseQuery(false), $request)->count();
+                return (int) lmApplyPoiFilters(lmPoiBaseQuery(), $request)->count();
             });
 
-            $rows = lmPoiBaseQuery(false);
+            $rows = lmPoiBaseQuery();
             lmApplyPoiFilters($rows, $request);
             $rows  = $rows->orderBy('id')->limit($perPage)->offset($offset)->get();
             $items = lmPoiResponses($rows, ['related' => 'compact']);
@@ -2321,7 +2337,7 @@ Route::group(['prefix' => 'api/v1/pois'], function () {
 
             echo '{"data":[';
 
-            lmPoiBaseQuery(false)
+            lmPoiBaseQuery()
                 ->orderBy('id')
                 ->chunk(500, function ($rows) use (&$first) {
                     foreach ($rows as $row) {
@@ -2607,7 +2623,7 @@ Route::group(['prefix' => 'api/v1/pois'], function () {
                 'has_more'  => ($offset + count($items)) < $total,
             ];
         } else {
-            $baseQuery = fn() => lmApplyPoiFilters(lmPoiBaseQuery(false), $request);
+            $baseQuery = fn() => lmApplyPoiFilters(lmPoiBaseQuery(), $request);
             $total = (int) $baseQuery()->count();
             $items = lmPoiResponses(
                 $baseQuery()->orderBy('title')->limit($perPage)->offset($offset)->get(),
@@ -2741,11 +2757,13 @@ Route::group(['prefix' => 'api/v1/pois'], function () {
     });
 
     Route::get('{identifier}/view', function ($identifier) {
-        $poi = lmMockPoi($identifier);
+        $row = lmFindPoiRow($identifier);
 
-        if (!$poi) {
+        if (!$row) {
             return Response::json(['error' => 'POI not found.'], 404);
         }
+
+        $poi = lmPoiResponse($row, ['pictures_limit' => LM_POI_DETAIL_PICTURES_LIMIT]);
 
         // Only in the detail: the editorial sheet can be long.
         $poi['story'] = lmPoiStory($poi['id']);
@@ -2754,7 +2772,7 @@ Route::group(['prefix' => 'api/v1/pois'], function () {
     });
 
     Route::get('{identifier}/pictures', function (Request $request, $identifier) {
-        $poi = lmMockPoi($identifier);
+        $poi = lmFindPoiRow($identifier);
 
         if (!$poi) {
             return Response::json(['error' => 'POI not found.'], 404);
@@ -2771,35 +2789,27 @@ Route::group(['prefix' => 'api/v1/pois'], function () {
             return Response::json(['errors' => $validator->errors()], 422);
         }
 
-        $poiId = (int) $poi['id'];
+        $poiId = (int) $poi->id;
         ['page' => $page, 'perPage' => $perPage, 'offset' => $offset] = lmPageParams($request);
 
-        $total = lmStoredPictureCount($poiId);
+        $total = (int) $poi->stored_pictures_count;
 
-        $q = lmPictureTableExists()
-            ? Db::table('quivi_poi_pictures')
+        if ($total > 0) {
+            $q = Db::table('quivi_poi_pictures')
                 ->where('poi_id', $poiId)
-                ->whereNull('deleted_at')
-            : null;
+                ->whereNull('deleted_at');
 
-        if ($q) {
             if ($request->input('sort') === 'top') {
                 $q->orderByRaw('(SELECT COUNT(*) FROM quivi_poi_picture_likes WHERE picture_id = quivi_poi_pictures.id) DESC');
             } else {
                 $q->orderBy('created_at', 'desc')->orderBy('id', 'desc');
             }
 
-            $rows = $q->limit($perPage)->offset($offset)->get();
+            $items = lmPictureResponses($q->limit($perPage)->offset($offset)->get(), false, true);
         } else {
-            $rows = [];
-        }
-
-        $items = lmPictureResponses($rows, false, true);
-
-        // Fall back to the inline pictures from the POI response when the DB is empty
-        if ($total === 0 && $page === 1) {
-            $items = $poi['pictures'] ?? [];
-            $total = count($items);
+            $images = lmPoiGalleryFallbackUrls($poi, lmPoiImageUrl($poi));
+            $total = count($images);
+            $items = array_slice(lmPoiFallbackPictures($poiId, $images), $offset, $perPage);
         }
 
         return Response::json([

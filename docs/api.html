@@ -676,6 +676,7 @@ curl "http://localhost:8091/api/v1/pois/search?region=Sicilia&per_page=5"</code>
 
             <h3><span class="method get">GET</span> <span class="path">/api/v1/pois/{id|slug}/view</span></h3>
             <p>Dettaglio POI richiamabile con id numerico, ad esempio <code>1</code>, oppure slug, ad esempio <code>amiternum</code>. Include i campi stile <code>culturalSites</code>, <code>pictures</code>, contatori, <code>days_open</code>, <code>hours_open</code>, <code>tickets_info</code>, <code>booking_info</code>, i dati del luogo descritti sopra e la scheda editoriale <code>story</code>.</p>
+            <p><code>num_pictures</code> è il totale della galleria anche nelle liste e nelle card. <code>pictures</code> nel dettaglio contiene fino a quattro foto disponibili. Se la galleria è vuota, <code>pictures</code> vale <code>[]</code> e <code>last_picture</code> vale <code>null</code>.</p>
             <p><code>story</code> è presente <strong>solo nel dettaglio</strong> (non nelle liste) e vale <code>null</code> se il POI non ha una scheda editoriale o se la scheda non è pubblicata. Ogni POI ha al massimo una scheda. Le schede sostituiscono gli articoli "Explorer" del vecchio blog.</p>
             <p><code>story_updated_at</code> (ISO 8601 o <code>null</code>) è invece presente in <strong>ogni oggetto POI</strong>, anche nelle liste e nella ricerca. Indica l'ultima modifica della scheda visibile nell'API: pubblicazione, modifica di una scheda pubblicata (compresi i suoi tag, anche quando un tag viene rinominato o eliminato), ritiro in bozza, eliminazione, spostamento su un altro POI (cambia su entrambi). Le modifiche alle bozze non lo cambiano. Serve al client per capire, anche da una lista, se ricaricare il dettaglio: se è più recente della copia in cache, la scheda è cambiata. Vale <code>null</code> se il POI non ha mai avuto una scheda pubblicata; dopo un ritiro o un'eliminazione resta valorizzato mentre <code>story</code> torna <code>null</code>.</p>
             <table>
@@ -750,7 +751,7 @@ curl "http://localhost:8091/api/v1/pois/search?region=Sicilia&per_page=5"</code>
 }</code></pre>
 
             <h3><span class="method get">GET</span> <span class="path">/api/v1/pois/{id|slug}/pictures</span></h3>
-            <p>Lista paginata delle foto caricate su un POI, con contatori <code>likes_num</code>, <code>comments_num</code>, <code>bookmarks_num</code> e dati EXIF. Se il database foto e vuoto, restituisce le immagini inline presenti nel dettaglio POI.</p>
+            <p>Lista paginata delle foto caricate su un POI, con contatori <code>likes_num</code>, <code>comments_num</code>, <code>bookmarks_num</code> e dati EXIF. Per un POI senza foto caricate, la galleria usa fino a quattro immagini della fonte o della copertina, senza duplicati. I segnaposto grafici sono esclusi. <code>meta.total</code> corrisponde a <code>num_pictures</code> per lo stesso ID.</p>
             <table>
                 <thead><tr><th>Parametro query</th><th>Obbligo</th><th>Note</th></tr></thead>
                 <tbody>

@@ -76,7 +76,7 @@ export interface PoiSummary {
   lng: number | null
   // Public URL of the synced POI attachment when available, otherwise source image URL/fallback.
   image_url: string | null
-  num_pictures: number
+  num_pictures: number      // Same total as the POI gallery
   num_likes: number
   num_bookmarks: number
   num_comments: number
@@ -112,7 +112,7 @@ export interface Poi {
   related_links: PoiLink[]   // "Siti correlati"
   external_links: PoiLink[]  // "Collegamenti esterni" (e.g. Wikipedia)
   services: string[]
-  num_pictures: number
+  num_pictures: number      // Same total as the POI gallery; pictures is a preview
   num_likes: number
   num_bookmarks: number
   num_comments: number
@@ -133,6 +133,7 @@ export interface Poi {
   // Compare with a cached detail to know whether to reload /pois/{id}/view.
   story_updated_at: string | null
   last_picture: Picture | null
+  // Up to four available photos in the detail response. Empty for an empty gallery.
   pictures: Picture[]
   likes: { users: User[] }
   comments: { comments: unknown[] }

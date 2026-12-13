@@ -1359,6 +1359,11 @@
                   "  pm.expect(json.related_links).to.be.an('array');",
                   "  pm.expect(json.external_links).to.be.an('array');",
                   "});",
+                  "pm.test('detail previews up to four gallery photos', function () {",
+                  "  var json = pm.response.json();",
+                  "  pm.expect(json.pictures).to.have.lengthOf(Math.min(4, json.num_pictures));",
+                  "  if (json.num_pictures === 0) pm.expect(json.last_picture).to.be.null;",
+                  "});",
                   "pm.test('story is null or a published editorial sheet', function () {",
                   "  var json = pm.response.json();",
                   "  pm.expect(json).to.have.property('story');",
@@ -1397,7 +1402,7 @@
                 "view"
               ]
             },
-            "description": "POI detail by id or slug. Includes the place data (website, social_links, related_links, external_links, opening_days_info, opening_hours_info, tickets_info, booking_info, guided_tour_info) and `story`: the published editorial sheet ({title, author, abstract, cover_image_url, cover_caption, tags[], blocks[], sources, photo_sources}) or null. Every POI object (lists too) has `story_updated_at`: last change of the sheet visible in the API (ISO 8601 or null), to know when to reload the detail. Block types: heading, subheading, paragraph, image, gallery, media_text, quote, table. See docs/api.html."
+            "description": "POI detail by id or slug. The pictures array contains up to four available gallery photos. For an empty gallery, pictures is empty and last_picture is null. Includes the place data (website, social_links, related_links, external_links, opening_days_info, opening_hours_info, tickets_info, booking_info, guided_tour_info) and `story`: the published editorial sheet ({title, author, abstract, cover_image_url, cover_caption, tags[], blocks[], sources, photo_sources}) or null. Every POI object (lists too) has `story_updated_at`: last change of the sheet visible in the API (ISO 8601 or null), to know when to reload the detail. Block types: heading, subheading, paragraph, image, gallery, media_text, quote, table. See docs/api.html."
           },
           "response": []
         },
@@ -1503,7 +1508,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/pois/{{poiSlug}}/pictures?sort=recent&page=1&per_page=100",
+              "raw": "{{baseUrl}}/api/v1/pois/{{poiId}}/pictures?sort=recent&page=1&per_page=100",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1511,7 +1516,7 @@
                 "api",
                 "v1",
                 "pois",
-                "{{poiSlug}}",
+                "{{poiId}}",
                 "pictures"
               ],
               "query": [
@@ -1529,7 +1534,8 @@
                   "value": "100"
                 }
               ]
-            }
+            },
+            "description": "Use the numeric POI ID to match the detail. meta.total equals the POI's num_pictures. Without uploads, the gallery returns up to four distinct source or cover images. Decorative placeholders are excluded."
           },
           "response": []
         }
