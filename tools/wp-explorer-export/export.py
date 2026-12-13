@@ -22,6 +22,7 @@ import re
 import shutil
 import subprocess
 import unicodedata
+from urllib.parse import quote
 
 from convert import PostConverter
 from match import PoiMatcher
@@ -65,6 +66,13 @@ def slugify(text):
     return re.sub(r'[^a-z0-9]+', '-', text).strip('-')
 
 
+def size_note(copies):
+    """' (267 MB)' when the images are local files, '' when they are URLs."""
+    if copies and all(os.path.exists(p) for p in copies.values()):
+        return f' ({sum(os.path.getsize(p) for p in copies.values()) // 1048576} MB)'
+    return ''
+
+
 def media_filename(path):
     base, ext = os.path.splitext(os.path.basename(path))
     return (slugify(base) or 'image')[:120] + ext.lower()
@@ -82,6 +90,8 @@ def load_posts(cfg, category_slug):
             'date_gmt', DATE_FORMAT(p.post_date_gmt, '%Y-%m-%d %H:%i:%s'),
             'modified_gmt', DATE_FORMAT(p.post_modified_gmt, '%Y-%m-%d %H:%i:%s'),
             'content', p.post_content,
+            'thumbnail_id', (SELECT CAST(meta_value AS UNSIGNED) FROM {p}postmeta
+                             WHERE post_id = p.ID AND meta_key = '_thumbnail_id' LIMIT 1),
             'tags', (SELECT JSON_ARRAYAGG(JSON_OBJECT('name', t.name, 'slug', t.slug))
                      FROM {p}term_relationships r2
                      JOIN {p}term_taxonomy tt2 ON tt2.term_taxonomy_id = r2.term_taxonomy_id AND tt2.taxonomy = 'post_tag'
@@ -110,6 +120,10 @@ def main():
     ap.add_argument('--media-out', default=os.path.join(REPO, 'platform/storage/temp/wp-explorer-media'))
     ap.add_argument('--report', default=os.path.join(HERE, 'report.md'))
     ap.add_argument('--no-media', action='store_true', help='Do not (re)copy the images into --media-out')
+    ap.add_argument('--uploads-url', help='Read the images from this URL (e.g. https://mag.livemuseum.it/wp-content/uploads) '
+                                          'instead of the local uploads folder: nothing is copied, --manifest lists them '
+                                          'for upload_media.php, which streams them to S3')
+    ap.add_argument('--manifest', default=os.path.join(REPO, 'platform/storage/temp/wp-explorer-media.json'))
     ap.add_argument('--platform-mysql', default="docker exec -i mysql-lm sh -c 'mysql -uroot -p\"$MYSQL_ROOT_PASSWORD\" "
                                                 "--default-character-set=utf8mb4 livemuseum_dev -N -B --raw 2>/dev/null'",
                     help='Shell command reading SQL from stdin on the platform database')
@@ -133,15 +147,23 @@ def main():
         files = {}  # media file name -> source path, for this story
 
         def media(attachment_id, src_url, slug=slug, files=files):
-            path = None
+            relative = None
             if attachment_id and attachments.get(int(attachment_id)):
-                path = os.path.join(cfg['uploads'], attachments[int(attachment_id)])
+                relative = attachments[int(attachment_id)]
             elif src_url:
                 m = re.search(r'/wp-content/uploads/(.+?)(?:\?.*)?$', src_url)
-                path = os.path.join(cfg['uploads'], m.group(1)) if m else None
-            if not path or not os.path.exists(path):
+                relative = m.group(1) if m else None
+            if not relative:
                 raise FileNotFoundError(f"post {post['id']}: image {attachment_id} {src_url}")
-            name = media_filename(path)
+            if args.uploads_url:
+                # Remote source: same file name as the local one, so the media paths don't change
+                path = args.uploads_url.rstrip('/') + '/' + '/'.join(quote(part) for part in relative.split('/'))
+            else:
+                path = os.path.join(cfg['uploads'], relative)
+                if not os.path.exists(path):
+                    raise FileNotFoundError(f"post {post['id']}: image {attachment_id} {src_url} "
+                                            f"(no local uploads folder? use --uploads-url)")
+            name = media_filename(relative)
             stem, ext = os.path.splitext(name)
             k = 2
             while name in files and files[name] != path:
@@ -150,6 +172,8 @@ def main():
             return f'/stories/{slug}/{name}'
 
         conv = PostConverter(post, media).convert().result()
+        # WordPress "immagine in evidenza": the image of cards and lists, often not the cover
+        featured = media(post['thumbnail_id'], None) if post.get('thumbnail_id') and attachments.get(post['thumbnail_id']) else None
         for name, path in files.items():
             copies[f'stories/{slug}/{name}'] = path
 
@@ -165,6 +189,7 @@ def main():
             'abstract': conv['abstract'],
             'cover_image': conv['cover_image'],
             'cover_caption': conv['cover_caption'],
+            'featured_image': featured,
             'content': conv['content'],
             'sources': conv['sources'],
             'photo_sources': conv['photo_sources'],
@@ -222,9 +247,12 @@ def main():
         story['poi_match'] = story['_match']
 
     # ---------------------------------------------------------------- media
-    if not args.no_media and os.path.isdir(args.media_out):
+    if args.uploads_url:
+        with open(args.manifest, 'w', encoding='utf-8') as fh:
+            json.dump({'source': args.uploads_url, 'files': copies}, fh, ensure_ascii=False, indent=1)
+    elif not args.no_media and os.path.isdir(args.media_out):
         shutil.rmtree(args.media_out)
-    for dest, src in ({} if args.no_media else copies).items():
+    for dest, src in ({} if args.no_media or args.uploads_url else copies).items():
         target = os.path.join(args.media_out, dest)
         os.makedirs(os.path.dirname(target), exist_ok=True)
         shutil.copy2(src, target)
@@ -243,7 +271,7 @@ def main():
 
     write_report(args.report, stories, pois, copies, args)
     print(f"{len(stories)} stories, {sum(1 for s in stories if s['poi'])} with POI, {len(copies)} images "
-          f"({sum(os.path.getsize(p) for p in copies.values()) // 1048576} MB) -> {args.out}")
+          f"{size_note(copies)} -> {args.out}")
 
 
 # ---------------------------------------------------------------------- report
@@ -267,7 +295,7 @@ def write_report(path, stories, pois, copies, args):
     with_poi = sum(1 for s in stories if s['poi'])
     lines += [f"- Post importati: **{len(stories)}** ({published} pubblicati, {len(stories) - published} bozze o in revisione)",
               f"- Con POI: **{with_poi}**, senza POI: **{len(stories) - with_poi}**",
-              f"- Immagini: **{len(copies)}** ({sum(os.path.getsize(p) for p in copies.values()) // 1048576} MB)", '']
+              f"- Immagini: **{len(copies)}**{size_note(copies)}", '']
 
     # Place data already on the POI with a different value: not overwritten by the migration
     conflicts = []

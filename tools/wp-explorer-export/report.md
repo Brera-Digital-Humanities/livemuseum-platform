@@ -1,10 +1,10 @@
 # Import schede Explorer dal blog WordPress
 
-Generato il 2026-11-30 da `tools/wp-explorer-export/export.py`. Per ogni post: la scheda creata e il POI associato. I POI scelti a mano sono in `poi_overrides.json`.
+Generato il 2026-12-13 da `tools/wp-explorer-export/export.py`. Per ogni post: la scheda creata e il POI associato. I POI scelti a mano sono in `poi_overrides.json`.
 
 - Post importati: **110** (56 pubblicati, 54 bozze o in revisione)
 - Con POI: **76**, senza POI: **34**
-- Immagini: **820** (267 MB)
+- Immagini: **924**
 
 ## Abbinamento ai POI
 

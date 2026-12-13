@@ -1,0 +1,32 @@
+columns:
+    poi_id:
+        label: ID POI
+        type: number
+        searchable: true
+    poi_title:
+        label: POI
+        type: text
+        relation: poi
+        select: title
+        searchable: true
+    poi_city:
+        label: Comune
+        type: text
+        relation: poi
+        select: city
+    reason_label:
+        label: Motivo
+        type: text
+        sortable: false
+    description:
+        label: Dettagli
+        type: text
+        searchable: true
+        sortable: false
+    user_id:
+        label: ID utente
+        type: number
+    updated_at:
+        label: Ultimo invio
+        type: datetime
+        format: 'd/m/Y H:i'

@@ -92,6 +92,12 @@ secondaryTabs:
         _poi_link:
             type: partial
             path: $/quivi/poi/models/story/_poi_link.htm
+        featured_image:
+            label: Immagine in evidenza
+            type: mediafinder
+            mode: image
+            imageHeight: 160
+            comment: Immagine delle card e degli elenchi nell'app. Se vuota si usa la copertina.
         author:
             label: Autore
             comment: Es. "Sofia Gant".

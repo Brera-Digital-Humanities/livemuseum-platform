@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-11-30 10:40:45",
+ "generated_at": "2026-12-13 10:29:00",
  "source": "WordPress livemuseum_blog, category 'explorer' (2203)",
  "media_root": "/stories",
  "stories": [
@@ -13,6 +13,7 @@
    "abstract": "Antica residenza angioina e poi covo di briganti. Oggi sede di eventi culturali e antiquarium.",
    "cover_image": "/stories/il-castello-di-lagopesole/banner-articolo.jpg",
    "cover_caption": null,
+   "featured_image": "/stories/il-castello-di-lagopesole/explorer-1.jpg",
    "content": [
     {
      "_group": "heading",
@@ -246,6 +247,7 @@
    "abstract": "Liguria- Sito archeologico preistorico in grotta del Mediterraneo occidentale.",
    "cover_image": "/stories/la-caverna-delle-arene-candide-un-viaggio-nella-preistoria-ligure/nicoletta-passerini-nicopasse-3.jpg",
    "cover_caption": "<p>@Nicoletta Passerini</p>",
+   "featured_image": "/stories/la-caverna-delle-arene-candide-un-viaggio-nella-preistoria-ligure/1-1.jpg",
    "content": [
     {
      "_group": "heading",
@@ -480,6 +482,7 @@
    "abstract": "Castello in stile neogotico edificato per la Regina Margherita di Savoia.",
    "cover_image": "/stories/castel-savoia-residenza-storica-ai-piedi-del-monte-rosa-2/copia-di-banner-prova-1-1.jpg",
    "cover_caption": null,
+   "featured_image": "/stories/castel-savoia-residenza-storica-ai-piedi-del-monte-rosa-2/copia-di-immagine-in-evidenza-1.jpg",
    "content": [
     {
      "_group": "heading",
@@ -725,6 +728,7 @@
    "abstract": "Casa di campagna in stile rococò con uno scenografico giardino all'italiana.",
    "cover_image": "/stories/villa-della-porta-bozzolo-una-villa-a-due-passi-dal-lago-maggiore-2/copia-di-banner-prova-1.jpg",
    "cover_caption": null,
+   "featured_image": "/stories/villa-della-porta-bozzolo-una-villa-a-due-passi-dal-lago-maggiore-2/copia-di-immagine-in-evidenza.jpg",
    "content": [
     {
      "_group": "heading",
@@ -945,6 +949,7 @@
    "abstract": "Teatro coperto più antico al mondo, capolavoro di Andrea Palladio",
    "cover_image": "/stories/il-teatro-olimpico-di-vicenza-tra-scenografie-e-illusioni/banner-articolo.png",
    "cover_caption": null,
+   "featured_image": "/stories/il-teatro-olimpico-di-vicenza-tra-scenografie-e-illusioni/1.jpg",
    "content": [
     {
      "_group": "heading",
@@ -1165,6 +1170,7 @@
    "abstract": "Residenza estiva in stile neoclassico realizzata per l'esilio di Napoleone all'Elba.",
    "cover_image": "/stories/villa-san-martino-la-residenza-estiva-di-napoleone-all-elba/banner-san-martino.jpg",
    "cover_caption": null,
+   "featured_image": "/stories/villa-san-martino-la-residenza-estiva-di-napoleone-all-elba/copia-di-immagine-in-evidenza-1-1.jpg",
    "content": [
     {
      "_group": "heading",
@@ -1413,6 +1419,7 @@
    "abstract": "Il Castello Malaspina di Fosdinovo è un antico edificio medievale situato nella città di Fosdinovo, in provincia di Massa-Carrara, in Toscana, Italia.",
    "cover_image": "/stories/il-castello-malaspina-di-fosdinovo/banner-articolo-1.jpg",
    "cover_caption": null,
+   "featured_image": "/stories/il-castello-malaspina-di-fosdinovo/immagine-in-evidenza-1-e1699796974969.jpg",
    "content": [
     {
      "_group": "heading",
@@ -1660,6 +1667,7 @@
    "abstract": "Antica residenza dei monaci benedettini;",
    "cover_image": "/stories/il-monastero-di-san-nicolo-larena-da-casa-dei-monaci-a-universita/copia-di-banner-articolo-3.jpg",
    "cover_caption": null,
+   "featured_image": "/stories/il-monastero-di-san-nicolo-larena-da-casa-dei-monaci-a-universita/1.jpg",
    "content": [
     {
      "_group": "heading",
@@ -1867,6 +1875,7 @@
    "abstract": "Palazzo cittadino in stile barocco con ampio giardino all’italiana",
    "cover_image": "/stories/palazzo-e-giardini-moroni-una-dimora-nel-cuore-di-bergamo-alta/copia-di-banner-prova-1.jpg",
    "cover_caption": "<p>Palazzo Moroni, Soffitto dello scalone d'onore. Credits Sara Simonini</p>",
+   "featured_image": "/stories/palazzo-e-giardini-moroni-una-dimora-nel-cuore-di-bergamo-alta/immagine-in-evidenza-palazzo-moroni.jpg",
    "content": [
     {
      "_group": "heading",
@@ -2092,6 +2101,7 @@
    "abstract": "Fortezza costruita nel XIV secolo oggi è sede del Museo Nazionale del Ducato di Spoleto.",
    "cover_image": "/stories/la-rocca-albornoziana-un-gioiello-medievale-a-spoleto/rocca-albornoziana-tra-le-nuvole2-scaled.jpeg",
    "cover_caption": null,
+   "featured_image": "/stories/la-rocca-albornoziana-un-gioiello-medievale-a-spoleto/spoleto.jpg",
    "content": [
     {
      "_group": "heading",
@@ -2329,6 +2339,7 @@
    "abstract": "Villa Panza è una residenza storica, famosa per la sua collezione d'arte contemporanea",
    "cover_image": "/stories/villa-panza-di-varese/copia-di-banner-articolo-2.png",
    "cover_caption": "<p>Villa Panza, credits: Irene Tassi</p>",
+   "featured_image": "/stories/villa-panza-di-varese/immagine-in-evidenza.png",
    "content": [
     {
      "_group": "heading",
@@ -2588,6 +2599,7 @@
    "abstract": "Antica residenza angioina e poi covo di briganti. Oggi sede di eventi culturali e antiquarium.",
    "cover_image": "/stories/il-castello-di-lagopesole-un-tesoro-nascosto-della-basilicata/banner-articolo.jpg",
    "cover_caption": null,
+   "featured_image": "/stories/il-castello-di-lagopesole-un-tesoro-nascosto-della-basilicata/explorer-1.jpg",
    "content": [
     {
      "_group": "heading",
@@ -2815,6 +2827,7 @@
    "abstract": "Esempio di villa settecentesca edificata nella periferia nord di Milano, nel comune di Bollate.",
    "cover_image": "/stories/villa-arconati-la-piccola-versailles-a-due-passi-da-milano/giardino-1-1.jpg",
    "cover_caption": "<p>Credits Dario Fusaro</p>",
+   "featured_image": "/stories/villa-arconati-la-piccola-versailles-a-due-passi-da-milano/immagine-in-evidenza-explorer-1.jpg",
    "content": [
     {
      "_group": "heading",
@@ -3045,6 +3058,7 @@
    "abstract": null,
    "cover_image": "/stories/la-chiesa-vecchia-di-baggio/chiesa-vecchia-santapollinare-di-baggio-a-milano.jpg",
    "cover_caption": null,
+   "featured_image": null,
    "content": [
     {
      "_group": "paragraph",
@@ -3182,6 +3196,7 @@
    "abstract": "Cattedrale di Nostra Signora Assunta del XVI secolo e Cappella commissionata da Papa Sisto IV.",
    "cover_image": "/stories/il-duomo-e-la-cappella-sistina-di-savona/copertina-duomo.jpg",
    "cover_caption": "<p>Credits Mario Piombo</p>",
+   "featured_image": "/stories/il-duomo-e-la-cappella-sistina-di-savona/explorer-1.jpg",
    "content": [
     {
      "_group": "heading",
@@ -3451,6 +3466,7 @@
    "abstract": "Antica residenza angioina e poi covo di briganti. Oggi sede di eventi culturali e antiquarium.",
    "cover_image": "/stories/il-castello-di-avio-una-suggestiva-roccaforte-in-trentino/copia-di-template-banner-articolo-1-2.png",
    "cover_caption": "<p>Castello di Avio- Foto di Tommaso Prugnola</p>",
+   "featured_image": "/stories/il-castello-di-avio-una-suggestiva-roccaforte-in-trentino/explorer-1.jpg",
    "content": [
     {
      "_group": "heading",
@@ -3678,6 +3694,7 @@
    "abstract": "Imponente complesso fortificato medievale di particolare bellezza.",
    "cover_image": "/stories/il-castello-e-il-borgo-di-vigoleno/1-4.jpg",
    "cover_caption": "<p>Credits Manuel Migliavacca</p>",
+   "featured_image": "/stories/il-castello-e-il-borgo-di-vigoleno/foto1template.jpg",
    "content": [
     {
      "_group": "heading",
@@ -3884,6 +3901,7 @@
    "abstract": "È una delle più antiche dimore di Catania, oggi è una preziosa testimonianza del barocco siciliano.",
    "cover_image": "/stories/palazzo-biscari-un-piccolo-gioiello-del-barocco-siciliano/copia-di-template-banner-articolo-6.jpg",
    "cover_caption": null,
+   "featured_image": "/stories/palazzo-biscari-un-piccolo-gioiello-del-barocco-siciliano/explorer-1.jpg",
    "content": [
     {
      "_group": "heading",
@@ -4097,6 +4115,7 @@
    "abstract": "Villa di fine Seicento donata a Carlotta di Prussia, contiene capolavori artistici",
    "cover_image": "/stories/villa-carlotta-un-gioiello-sulle-rive-del-lago-di-como/template-banner-articolo-v-c.jpg",
    "cover_caption": null,
+   "featured_image": "/stories/villa-carlotta-un-gioiello-sulle-rive-del-lago-di-como/copia-di-copia-di-template-immagine-in-evidenza-2.jpg",
    "content": [
     {
      "_group": "heading",
@@ -4358,6 +4377,7 @@
    "abstract": null,
    "cover_image": "/stories/il-parco-archeologico-della-neapolis-siracusa/copia-di-template-banner-articolo-copia.jpg",
    "cover_caption": "<p>Veduta della città di Siracusa dal Teatro Greco della Neapolis, credits: Holger Schmitt.</p>",
+   "featured_image": "/stories/il-parco-archeologico-della-neapolis-siracusa/copia-di-template-immagine-in-evidenza-copia.jpg",
    "content": [
     {
      "_group": "heading",
@@ -4592,6 +4612,7 @@
    "abstract": "Residenza ideata negli anni '30, ora testimone dell'architettura tra le due guerre e custode di opere d'arte.",
    "cover_image": "/stories/la-villa-necchi-campiglio/copia-di-template-banner-articolo-3.jpg",
    "cover_caption": "<p>Credits Yiyi</p>",
+   "featured_image": "/stories/la-villa-necchi-campiglio/copia-di-template-immagine-in-evidenza.jpg",
    "content": [
     {
      "_group": "heading",
@@ -4829,6 +4850,7 @@
    "abstract": "residenza privata progettata da Andrea Palladio nel 1567, oggi parte del Patrimonio UNESCO.",
    "cover_image": "/stories/villa-la-rotonda-di-andrea-palladio/copia-di-template-banner-articolo-4-1.jpg",
    "cover_caption": "<p>Facciata di Villa Almerico Capra, detta La Rotonda, di Andrea Palladio a Vicenza; foto da Unesco Vicenza, Ville Venete</p>",
+   "featured_image": "/stories/villa-la-rotonda-di-andrea-palladio/copia-di-template-immagine-in-evidenza-4.jpg",
    "content": [
     {
      "_group": "heading",
@@ -5094,6 +5116,7 @@
    "abstract": "Residenza arciduca poi residenza reale. Oggi anche sede espositiva.",
    "cover_image": "/stories/la-villa-reale-di-monza-monza-e-brianza-lombardia-residenza-arciduca-poi-residenza-reale-oggi-anche-sede-espositiva/copia-di-copia-di-template-banner-articolo-1-1.png",
    "cover_caption": "<p>La Villa Reale di Monza - credits Viola Filippini</p>",
+   "featured_image": "/stories/la-villa-reale-di-monza-monza-e-brianza-lombardia-residenza-arciduca-poi-residenza-reale-oggi-anche-sede-espositiva/copia-di-copia-di-template-immagine-in-evidenza.png",
    "content": [
     {
      "_group": "heading",
@@ -5327,6 +5350,7 @@
    "abstract": "Antica fortezza strategica per la difesa. Oggi roccaforte arricchita da affreschi.",
    "cover_image": "/stories/il-castello-di-avio-una-suggestiva-roccaforte-in-trentino-2/copia-di-template-banner-articolo-1.png",
    "cover_caption": "<p>Castello di Avio- Foto di Tommaso Prugnola</p>",
+   "featured_image": "/stories/il-castello-di-avio-una-suggestiva-roccaforte-in-trentino-2/copia-di-template-immagine-in-evidenza-1.png",
    "content": [
     {
      "_group": "heading",
@@ -5555,6 +5579,7 @@
    "abstract": "Antica residenza nobiliare tra leggenda e realtà.",
    "cover_image": "/stories/palazzo-visconti-e-davvero-il-castello-dellinnominato/copia-di-copia-di-template-banner-articolo-1.jpg",
    "cover_caption": "<p>Palazzo Visconti, Brignano Gera d'Adda. Credits Artribune</p>",
+   "featured_image": "/stories/palazzo-visconti-e-davvero-il-castello-dellinnominato/copia-di-template-immagine-in-evidenza.jpg",
    "content": [
     {
      "_group": "heading",
@@ -5838,6 +5863,7 @@
    "abstract": "Residenza della famiglia Gamba. Oggi museo di arte moderna e contemporanea e sede di eventi culturali.",
    "cover_image": "/stories/il-castello-gamba-un-maniero-immerso-tra-le-montagne/3.jpg",
    "cover_caption": "<p>Castello Gamba, Châtillon</p>",
+   "featured_image": "/stories/il-castello-gamba-un-maniero-immerso-tra-le-montagne/immagine-in-evidenza-castel-gamba.png",
    "content": [
     {
      "_group": "heading",
@@ -6075,6 +6101,7 @@
    "abstract": "Un angolo di Medioevo nel silenzio e nei boschi del Varesotto.",
    "cover_image": "/stories/il-monastero-di-torba/copia-di-copia-di-template-banner-articolo.png",
    "cover_caption": "<p>Monastero di Torba. Credits Giorgio Majno</p>",
+   "featured_image": "/stories/il-monastero-di-torba/immagine-in-evidenza-1.png",
    "content": [
     {
      "_group": "heading",
@@ -6308,6 +6335,7 @@
    "abstract": "Castello medievale fortificato al confine tra le Marche e l’Emilia-Romagna.",
    "cover_image": "/stories/il-castello-di-gradara/banner-explorer-castello-di-gradara-2-2.jpg",
    "cover_caption": "<p>Castello di gradara. Credits Alessandro Orlandi</p>",
+   "featured_image": "/stories/il-castello-di-gradara/immagine-in-evidenza-castello-di-gradara.jpg",
    "content": [
     {
      "_group": "heading",
@@ -6559,6 +6587,7 @@
    "abstract": "Antica fortezza strategica per la difesa. Oggi roccaforte arricchita da affreschi.",
    "cover_image": "/stories/il-castello-di-avio-una-suggestiva-roccaforte-in-trentino-3/copia-di-template-banner-articolo-1-3.png",
    "cover_caption": "<p>Castello di Avio- Foto di Tommaso Prugnola</p>",
+   "featured_image": "/stories/il-castello-di-avio-una-suggestiva-roccaforte-in-trentino-3/copia-di-template-immagine-in-evidenza-1.png",
    "content": [
     {
      "_group": "heading",
@@ -6787,6 +6816,7 @@
    "abstract": "Antica abbazia cistercense a due passi da Milano",
    "cover_image": "/stories/l-abbazia-di-morimondo-una-storia-millenaria-accanto-a-milano/banner-articolo-explorer.jpg",
    "cover_caption": "<p>L'abbazia di Morimondo (Credit Foto: Mayu buster - Instagram)</p>",
+   "featured_image": "/stories/l-abbazia-di-morimondo-una-storia-millenaria-accanto-a-milano/imm-evidenza-explorer.jpg",
    "content": [
     {
      "_group": "heading",
@@ -7034,6 +7064,7 @@
    "abstract": "Antica abbazia cistercense a due passi da Milano",
    "cover_image": "/stories/l-abbazia-di-morimondo-una-storia-millenaria-accanto-a-milano-2/banner-articolo-explorer.jpg",
    "cover_caption": "<p>L'abbazia di Morimondo (Credit Foto: Mayu buster - Instagram)</p>",
+   "featured_image": "/stories/l-abbazia-di-morimondo-una-storia-millenaria-accanto-a-milano-2/imm-evidenza-explorer.jpg",
    "content": [
     {
      "_group": "heading",
@@ -7281,6 +7312,7 @@
    "abstract": "Complesso architettonico secentesco con ampio parco all’inglese.",
    "cover_image": "/stories/villa-ghirlanda-silva-a-cinisello-balsamo/gualtieri.jpg",
    "cover_caption": "<p>Credits Piergiuseppe Gualtieri</p>",
+   "featured_image": "/stories/villa-ghirlanda-silva-a-cinisello-balsamo/copia-di-template-immagine-in-evidenza-1.jpg",
    "content": [
     {
      "_group": "heading",
@@ -7490,6 +7522,7 @@
    "abstract": "Parco Villa Revoltella, una dimora storica all’interno di un parco curato e amato dai triestini, poco fuori dal centro città.",
    "cover_image": "/stories/parco-revoltella-un-piccolo-gioiello-segreto-a-trieste/copia-di-template-banner-articolo-1.jpg",
    "cover_caption": "<p>Foto di Sharon Perri</p>",
+   "featured_image": "/stories/parco-revoltella-un-piccolo-gioiello-segreto-a-trieste/copia-di-template-immagine-in-evidenza.jpg",
    "content": [
     {
      "_group": "heading",
@@ -7680,6 +7713,7 @@
    "abstract": "L'antica via di pellegrinaggio lunga 2 km, che percorre il Sacro Monte di Varese.",
    "cover_image": "/stories/il-sacro-monte-di-varese-un-percorso-in-quattordici-tappe/copia-di-template-banner-articolo-2-1.png",
    "cover_caption": "<p>Sacro Monte Varese @Mirko Costantini</p>",
+   "featured_image": "/stories/il-sacro-monte-di-varese-un-percorso-in-quattordici-tappe/immagine-evidenza-expl.png",
    "content": [
     {
      "_group": "heading",
@@ -7853,6 +7887,7 @@
    "abstract": "Residenza della famiglia Gamba. Oggi museo di arte moderna e contemporanea e sede di eventi culturali.",
    "cover_image": "/stories/il-castello-di-fenis-tesoro-medioevale-della-valle-d-aosta/castellodifenis-scaled.jpg",
    "cover_caption": "<p>Castello Gamba, Châtillon</p>",
+   "featured_image": "/stories/il-castello-di-fenis-tesoro-medioevale-della-valle-d-aosta/immagine-in-evidenza-castel-gamba.png",
    "content": [
     {
      "_group": "heading",
@@ -8090,6 +8125,7 @@
    "abstract": "Palazzina di caccia eretta per i Savoia da Filippo Juvarra.",
    "cover_image": "/stories/la-palazzina-di-caccia-di-stupinigi/bbbbbbbbb.jpg",
    "cover_caption": "<p>Fotografia di Francesco Bianco</p>",
+   "featured_image": "/stories/la-palazzina-di-caccia-di-stupinigi/copertina.jpg",
    "content": [
     {
      "_group": "heading",
@@ -8332,6 +8368,7 @@
    "abstract": "555 rocce incise tra il Neolitico e l'Età del Ferro.",
    "cover_image": "/stories/riserva-naturale-incisioni-rupestri-di-ceto-cimbergo-e-paspardo/template-valcamonica.png",
    "cover_caption": "<p>Incisioni rupestri Valcamonica @Luca Giarelli</p>",
+   "featured_image": "/stories/riserva-naturale-incisioni-rupestri-di-ceto-cimbergo-e-paspardo/immagine-evidenza-valcamonica.png",
    "content": [
     {
      "_group": "heading",
@@ -8521,6 +8558,7 @@
    "abstract": "Complesso di straordinaria rilevanza spirituale e artistica sui monti del Piemonte.",
    "cover_image": "/stories/il-sacro-monte-di-oropa-un-cammino-devozionale-intriso-d-arte/immagine-explorer-sacro-monte-oropa-1.png",
    "cover_caption": "<p>Sacro Monte di Oropa - credits: sacrimonti.org</p>",
+   "featured_image": "/stories/il-sacro-monte-di-oropa-un-cammino-devozionale-intriso-d-arte/immagine-in-evidenza-sacro-monte-di-oropa.png",
    "content": [
     {
      "_group": "heading",
@@ -8746,6 +8784,7 @@
    "abstract": "Villa e parco costruiti dalla famiglia Grimaldi nel 1600.",
    "cover_image": "/stories/villa-durazzo-pallavicini-a-genova-tra-storia-e-bellezza/copia-di-template-banner-articolo-4.png",
    "cover_caption": "<p>Credits Chiara Giacobelli</p>",
+   "featured_image": "/stories/villa-durazzo-pallavicini-a-genova-tra-storia-e-bellezza/copia-di-template-immagine-in-evidenza-4.png",
    "content": [
     {
      "_group": "heading",
@@ -8946,6 +8985,7 @@
    "abstract": "Tra storia e pellegrinaggio",
    "cover_image": "/stories/via-vandelli-tra-le-strade-piu-antiche-d-italia/copia-di-template-banner-articolo-5.png",
    "cover_caption": "<p>Credits super_gobbo</p>",
+   "featured_image": "/stories/via-vandelli-tra-le-strade-piu-antiche-d-italia/copia-di-template-immagine-in-evidenza-5.png",
    "content": [
     {
      "_group": "heading",
@@ -9157,6 +9197,7 @@
    "abstract": "Edificio di culto a Civita, frazione del comune di Bagnoregio, la città che muore.",
    "cover_image": "/stories/la-chiesa-di-san-donato/copia-di-template-banner-articolo-2.png",
    "cover_caption": "<p>Chiesa San Donato Bagnoregio. Credits Viaggiodaunavita</p>",
+   "featured_image": "/stories/la-chiesa-di-san-donato/copia-di-template-immagine-in-evidenza-3.png",
    "content": [
     {
      "_group": "heading",
@@ -9398,6 +9439,7 @@
    "abstract": "Antica abbazia cistercense, ora centro culturale vicino a Milano.",
    "cover_image": "/stories/l-abbazia-di-morimondo/banner-articolo-explorer.jpg",
    "cover_caption": "<p>L'abbazia di Morimondo (Credit Foto: Mayu buster - Instagram)</p>",
+   "featured_image": "/stories/l-abbazia-di-morimondo/imm-evidenza-explorer.jpg",
    "content": [
     {
      "_group": "heading",
@@ -9660,6 +9702,7 @@
    "abstract": "Casa museo situata al termine del viale delle Cappelle del Sacro Monte di Varese.",
    "cover_image": "/stories/la-casa-di-lodovico-pogliaghi-a-varese/copia-di-template-banner-articolo-10.jpg",
    "cover_caption": "<p>Fotografia di Giuseppe Sorrentino</p>",
+   "featured_image": "/stories/la-casa-di-lodovico-pogliaghi-a-varese/copia-di-template-immagine-in-evidenza-4.jpg",
    "content": [
     {
      "_group": "heading",
@@ -9905,6 +9948,7 @@
    "abstract": "Cattedrale di Santa Maria Assunta principale luogo di culto cattolico di Orvieto",
    "cover_image": "/stories/il-duomo-di-orvieto-una-cattedrale-maestosa/copia-di-template-banner-articolo-1.png",
    "cover_caption": "<p>Duomo di Orvieto. Credits Valentinap0691</p>",
+   "featured_image": "/stories/il-duomo-di-orvieto-una-cattedrale-maestosa/copia-di-template-immagine-in-evidenza-2.png",
    "content": [
     {
      "_group": "heading",
@@ -10174,6 +10218,7 @@
    "abstract": "Il sacrario militare di Redipuglia è un cimitero militare monumentale situato a Redipuglia.",
    "cover_image": "/stories/il-sacrario-militare-di-redipuglia/copia-di-template-banner-articolo-4.jpg",
    "cover_caption": "<p>Foto di Roberto Conte</p>",
+   "featured_image": "/stories/il-sacrario-militare-di-redipuglia/copia-di-template-immagine-in-evidenza-2-1.jpg",
    "content": [
     {
      "_group": "heading",
@@ -10379,6 +10424,7 @@
    "abstract": "Fortezza rinascimentale e sede storica del Ducato di Montefeltro.",
    "cover_image": "/stories/forte-di-san-leo/banner-explorer-2-2.jpg",
    "cover_caption": "<p>Forte di San Leo. Credits Stefano Karapetsas</p>",
+   "featured_image": "/stories/forte-di-san-leo/immagine-in-evidenza-explorer.jpg",
    "content": [
     {
      "_group": "heading",
@@ -10618,6 +10664,7 @@
    "abstract": "Dimora storica edificata nel XVIII secolo come abitazione della nobile Famiglia dei Durazzo.",
    "cover_image": "/stories/villa-faraggiana-di-albissola-marina-un-tesoro-della-liguria/nuova.jpg",
    "cover_caption": "<p>Credits Villa Faraggiana</p>",
+   "featured_image": "/stories/villa-faraggiana-di-albissola-marina-un-tesoro-della-liguria/copy-of-template-immagine-in-evidenza-1.jpg",
    "content": [
     {
      "_group": "heading",
@@ -10864,6 +10911,7 @@
    "abstract": "Abbazia medievale arroccata sulle montagne del lecchese con un apparato decorativo di inestimabile valore.",
    "cover_image": "/stories/abbazia-di-san-pietro-al-monte-un-capolavoro-dellarte-medievale/immagine-explorer-s-pietro-al-monte.png",
    "cover_caption": "<p>Abbazia di San Pietro al Monte - credits Fabio Supino</p>",
+   "featured_image": "/stories/abbazia-di-san-pietro-al-monte-un-capolavoro-dellarte-medievale/immagine-in-evidenza-san-pietro-al-monte-2.png",
    "content": [
     {
      "_group": "heading",
@@ -11127,6 +11175,7 @@
    "abstract": "L'antica via di pellegrinaggio lunga 2 km, che percorre il Sacro Monte di Varese.",
    "cover_image": "/stories/il-sacro-monte-di-varese-con-le-sue-14-tappe/copia-di-template-banner-articolo-2-1.png",
    "cover_caption": "<p>Sacro Monte Varese @Mirko Costantini</p>",
+   "featured_image": "/stories/il-sacro-monte-di-varese-con-le-sue-14-tappe/immagine-evidenza-expl.png",
    "content": [
     {
      "_group": "heading",
@@ -11306,6 +11355,7 @@
    "abstract": "Cattedrale romanica, il luogo di culto più importante della città metropolitana di Genova e cattedrale dell'omonima arcidiocesi.",
    "cover_image": "/stories/la-cattedrale-di-san-lorenzo-nel-cuore-di-genova/1-3.png",
    "cover_caption": "<p>Cattedrale di San Lorenzo - Facciata con rosone (Credits:@matterarts su Instagram)</p>",
+   "featured_image": "/stories/la-cattedrale-di-san-lorenzo-nel-cuore-di-genova/copy-of-template-immagine-in-evidenza.png",
    "content": [
     {
      "_group": "heading",
@@ -11550,6 +11600,7 @@
    "abstract": "Antica sede delle magistrature nel centro storico della città.",
    "cover_image": "/stories/larengario-lantico-palazzo-comunale-nel-cuore-di-monza/copia-di-copia-di-template-banner-articolo-1-1.png",
    "cover_caption": "<p>Arengario di Monza, Credits @71simon</p>",
+   "featured_image": "/stories/larengario-lantico-palazzo-comunale-nel-cuore-di-monza/copia-di-immagine-in-evidenza.jpg",
    "content": [
     {
      "_group": "heading",
@@ -11801,6 +11852,7 @@
    "abstract": "Perfetto esempio di Villa Veneta settecentesca edificata sulla Riviera del Brenta, nella località di Stra.",
    "cover_image": "/stories/villa-pisani-alla-scoperta-di-un-gioiello-veneto/copy-of-template-banner-articolo-1.jpg",
    "cover_caption": "<p>Credits bebeia86</p>",
+   "featured_image": "/stories/villa-pisani-alla-scoperta-di-un-gioiello-veneto/copy-of-template-immagine-in-evidenza-2.jpg",
    "content": [
     {
      "_group": "heading",
@@ -12075,6 +12127,7 @@
    "abstract": "Abitazione novecentesca nel centro di Milano, oggi adibita a museo d'arte.",
    "cover_image": "/stories/casa-museo-boschi-di-stefano-a-milano-da-dimora-a-museo-darte/banner-articolo.jpg",
    "cover_caption": "<p>Interno di una sala della Casa Museo (Credit: Cecilia Cottignoli)</p>",
+   "featured_image": "/stories/casa-museo-boschi-di-stefano-a-milano-da-dimora-a-museo-darte/imm-evidenza-1.jpg",
    "content": [
     {
      "_group": "heading",
@@ -12337,6 +12390,7 @@
    "abstract": "Chiesa di fondazione medievale con affreschi della stessa epoca ancora ben conservati.",
    "cover_image": "/stories/chiesa-di-sa-salvatore-barzano/2.jpg",
    "cover_caption": null,
+   "featured_image": "/stories/chiesa-di-sa-salvatore-barzano/copia-di-template-immagine-in-evidenza-3.png",
    "content": [
     {
      "_group": "heading",
@@ -12540,6 +12594,7 @@
    "abstract": "Chiesa di fondazione medievale con affreschi ancora ben conservati realizzati della stessa epoca.",
    "cover_image": "/stories/basilica-san-vincenzo-in-galliano/1.png",
    "cover_caption": null,
+   "featured_image": "/stories/basilica-san-vincenzo-in-galliano/copia-di-template-immagine-in-evidenza.png",
    "content": [
     {
      "_group": "heading",
@@ -12733,6 +12788,7 @@
    "abstract": "Chiesa di fondazione medievale con affreschi della stessa epoca.",
    "cover_image": "/stories/chiesa-di-san-martino-a-carugo/2.png",
    "cover_caption": null,
+   "featured_image": "/stories/chiesa-di-san-martino-a-carugo/copia-di-template-immagine-in-evidenza-1.png",
    "content": [
     {
      "_group": "heading",
@@ -12929,6 +12985,7 @@
    "abstract": "Chiesa di fondazione medievale con affreschi della stessa epoca ancora ben conservati.",
    "cover_image": "/stories/basilica-sant-abbondio/1-1.png",
    "cover_caption": null,
+   "featured_image": "/stories/basilica-sant-abbondio/copia-di-template-immagine-in-evidenza-copia.png",
    "content": [
     {
      "_group": "heading",
@@ -13136,6 +13193,7 @@
    "abstract": "Chiesa di fondazione medievale con affreschi della stessa epoca ancora ben conservati.",
    "cover_image": "/stories/chiesa-di-san-tommaso-di-canterbury-a-corenno-plinio/2-1.png",
    "cover_caption": null,
+   "featured_image": "/stories/chiesa-di-san-tommaso-di-canterbury-a-corenno-plinio/copia-di-template-immagine-in-evidenza-2.png",
    "content": [
     {
      "_group": "heading",
@@ -13347,6 +13405,7 @@
    "abstract": "Chiesa di fondazione medievale con affreschi ancora ben conservati realizzati da Giacomino d'Ivrea.",
    "cover_image": "/stories/chiesa-di-sainte-marie-magdaleine-a-gressan/1-2.png",
    "cover_caption": null,
+   "featured_image": "/stories/chiesa-di-sainte-marie-magdaleine-a-gressan/copia-di-template-immagine-in-evidenza-copia-2.png",
    "content": [
     {
      "_group": "heading",
@@ -13538,6 +13597,7 @@
    "abstract": "Chiesa Rupestre di fondazione medievale con affreschi della stessa epoca ancora ben conservati.",
    "cover_image": "/stories/chiesa-rupestre-di-san-nicola-a-mottola/2-2.png",
    "cover_caption": null,
+   "featured_image": "/stories/chiesa-rupestre-di-san-nicola-a-mottola/copia-di-template-immagine-in-evidenza-1.png",
    "content": [
     {
      "_group": "heading",
@@ -13747,6 +13807,7 @@
    "abstract": "Chiesa di fondazione romana con affreschi medievali ancora ben conservati.",
    "cover_image": "/stories/chiesa-santa-maria-antiqua-roma/1-3.png",
    "cover_caption": null,
+   "featured_image": "/stories/chiesa-santa-maria-antiqua-roma/copia-di-template-immagine-in-evidenza-2.png",
    "content": [
     {
      "_group": "heading",
@@ -13949,6 +14010,7 @@
    "abstract": "Chiesa di fondazione medievale con affreschi della stessa epoca ancora ben conservati.",
    "cover_image": "/stories/abbazia-di-santa-maria-a-piona/1.jpg",
    "cover_caption": null,
+   "featured_image": "/stories/abbazia-di-santa-maria-a-piona/copia-di-template-immagine-in-evidenza-4.png",
    "content": [
     {
      "_group": "heading",
@@ -14161,6 +14223,7 @@
    "abstract": "Chiesa di fondazione medievale con affreschi della stessa epoca ancora ben conservati.",
    "cover_image": "/stories/chiesa-di-san-giovanni-a-tubre/2-3.png",
    "cover_caption": null,
+   "featured_image": "/stories/chiesa-di-san-giovanni-a-tubre/copia-di-template-immagine-in-evidenza-copia-1.png",
    "content": [
     {
      "_group": "heading",
@@ -14362,6 +14425,7 @@
    "abstract": "Chiesa di fondazione medievale contraddistinta dagli alti campanili gemelli.",
    "cover_image": "/stories/basilica-di-santabbondio-a-como/dcjeh9wkt.jpeg",
    "cover_caption": "<p>Sant'Abbondio vista dall'abside (Licenza Google Commons)</p>",
+   "featured_image": "/stories/basilica-di-santabbondio-a-como/28082193040-6ac9853a6f-b.jpg",
    "content": [
     {
      "_group": "heading",
@@ -14579,6 +14643,7 @@
    "abstract": "Memoriale e Museo di Alessandro Volta",
    "cover_image": "/stories/il-tempio-voltiano-di-como-memoriale-di-alessandro-volta/aerea-como-tempio-voltiano-1-e1725628554687.jpg",
    "cover_caption": "<p>Tempio Voltiano, Licenza Commons</p>",
+   "featured_image": "/stories/il-tempio-voltiano-di-como-memoriale-di-alessandro-volta/aerea-como-tempio-voltiano-1-e1725628554687.jpg",
    "content": [
     {
      "_group": "heading",
@@ -14806,6 +14871,7 @@
    "abstract": "Monastero e monumento più emblematico della sponda orientale del Lago Maggiore, è noto anche per essere il primo eremo a diventare \"unisex\".",
    "cover_image": "/stories/il-pittoresco-eremo-di-santa-caterina-del-sasso/loiuy.jpg",
    "cover_caption": "<p>Vista su lago dal portico del convento (Credits: eremosantacaterina.it)</p>",
+   "featured_image": "/stories/il-pittoresco-eremo-di-santa-caterina-del-sasso/nhgtfd.png",
    "content": [
     {
      "_group": "heading",
@@ -15052,6 +15118,7 @@
    "abstract": "Fondazione André Heller ospita circa 3000 specie di piante da tutto il mondo e opere d'arte di Keith Haring, Roy Lichtenstein, Auguste Rodin, Fernand Leger e molti altri.",
    "cover_image": "/stories/heller-garden-al-lago-di-garda/ffffffffffffffff.jpg",
    "cover_caption": "<p>Adamo ed Eva in una sezione dell’Heller Garden (Credits: @justapolipo su Instagram)</p>",
+   "featured_image": null,
    "content": [
     {
      "_group": "heading",
@@ -15284,6 +15351,7 @@
    "abstract": "La basilica di Sant’Eufemia è il principale edificio religioso di Grado e antica cattedrale del soppresso patriarcato di Grado.",
    "cover_image": "/stories/basilica-di-santeufemia-a-grado-un-tesoro-paleocristiano-nel-friuli/copy-of-template-banner-articolo-3.png",
    "cover_caption": "<p>Basilica di Sant'Eufemia - @simonadenise</p>",
+   "featured_image": "/stories/basilica-di-santeufemia-a-grado-un-tesoro-paleocristiano-nel-friuli/copy-of-template-immagine-in-evidenza-4.png",
    "content": [
     {
      "_group": "heading",
@@ -15509,6 +15577,7 @@
    "abstract": "Complesso monastico di origine leggendaria arroccato sopra le acque del Lago Maggiore.",
    "cover_image": "/stories/leremo-di-santa-caterina-del-sasso-il-monastero-tra-roccia-e-lago/immagine-explorer-santa-caterina-1.png",
    "cover_caption": "<p>Eremo di Santa Caterina del Sasso - credits Davide Fedeli</p>",
+   "featured_image": "/stories/leremo-di-santa-caterina-del-sasso-il-monastero-tra-roccia-e-lago/immagine-in-evidenza-santa-caterina-1-1.png",
    "content": [
     {
      "_group": "heading",
@@ -15760,6 +15829,7 @@
    "abstract": "Palazzo di testimonianza dei fasti di epoca rinascimentale nella Ferrara degli Este.",
    "cover_image": "/stories/palazzo-schifanoia-ferrara/banner-explorer-2-1.jpg",
    "cover_caption": "<p>Palazzo Schifanoia di Ferrara. Credits Sailko</p>",
+   "featured_image": "/stories/palazzo-schifanoia-ferrara/immagine-in-evidenza-explorer-2.jpg",
    "content": [
     {
      "_group": "heading",
@@ -16011,6 +16081,7 @@
    "abstract": "Cimitero Monumentale di Staglieno, vero e proprio museo a cielo aperto, oggi considerato uno dei più importanti e affascinanti d’Europa.",
    "cover_image": "/stories/cimitero-monumentale-di-staglieno-leredita-scultorea-genovese/copy-of-template-banner-articolo.png",
    "cover_caption": "<p>Cimitero di Staglieno - @solo_per_oggi</p>",
+   "featured_image": "/stories/cimitero-monumentale-di-staglieno-leredita-scultorea-genovese/copy-of-template-immagine-in-evidenza-2.png",
    "content": [
     {
      "_group": "heading",
@@ -16267,6 +16338,7 @@
    "abstract": "Antica residenza storica dello scrittore Alessandro Manzoni situata nel cuore di Milano, oggi Casa Museo.",
    "cover_image": "/stories/casa-del-manzoni-un-viaggio-nella-cultura-milanese/nuova.jpg",
    "cover_caption": "<p>Credits Cecilia Cattaneo</p>",
+   "featured_image": "/stories/casa-del-manzoni-un-viaggio-nella-cultura-milanese/copy-of-template-immagine-in-evidenza-3.jpg",
    "content": [
     {
      "_group": "heading",
@@ -16497,6 +16569,7 @@
    "abstract": "Rocca di epoca scaligera, punto d'accesso al centro storico di Sirmione.",
    "cover_image": "/stories/il-castello-scaligero-di-sirmione-un-gioiello-sul-garda/copia-di-template-banner-articolo.jpg",
    "cover_caption": "<p>Fotografia di Wolfgang Moroder</p>",
+   "featured_image": "/stories/il-castello-scaligero-di-sirmione-un-gioiello-sul-garda/copertina.jpg",
    "content": [
     {
      "_group": "heading",
@@ -16739,6 +16812,7 @@
    "abstract": "Una magnifica roccaforte appartenente, da tempo, alla famiglia Borromeo.",
    "cover_image": "/stories/la-rocca-borromea-di-angera-dominatrice-del-lago-maggiore/copia-di-template-banner-articolo-3-1.png",
    "cover_caption": "<p>Rocca di Angera @Ignazio Ledda</p>",
+   "featured_image": "/stories/la-rocca-borromea-di-angera-dominatrice-del-lago-maggiore/copia-di-template-immagine-in-evidenza.png",
    "content": [
     {
      "_group": "heading",
@@ -16920,6 +16994,7 @@
    "abstract": "Chiesa più importante di Monza, dedicata a San Giovanni Battista",
    "cover_image": "/stories/il-duomo-di-monza-tra-arte-storia-e-religione/copia-di-copia-di-template-banner-articolo.png",
    "cover_caption": "<p>Duomo di Monza, Credits @desigarau</p>",
+   "featured_image": "/stories/il-duomo-di-monza-tra-arte-storia-e-religione/copia-di-copia-di-immagine-in-evidenza.png",
    "content": [
     {
      "_group": "heading",
@@ -17175,6 +17250,7 @@
    "abstract": "Monastero benedettino dell'anno 1000",
    "cover_image": "/stories/labbazia-di-san-fruttuoso-a-ridosso-del-mare-a-camogli/copia-di-copia-di-copia-di-copia-di-template-banner-articolo.jpg",
    "cover_caption": "<p>Abbazia di San Fruttuoso, Credits @clauz73</p>",
+   "featured_image": "/stories/labbazia-di-san-fruttuoso-a-ridosso-del-mare-a-camogli/copia-di-copia-di-copia-di-copia-di-immagine-in-evidenza.jpg",
    "content": [
     {
      "_group": "heading",
@@ -17402,6 +17478,7 @@
    "abstract": "Antico castello tardomedievale, oggi sede di eventi culturali.",
    "cover_image": "/stories/il-castello-visconteo-mediceo-di-melegnano-dimora-di-piu-dinastie/banner-articolo-1.jpg",
    "cover_caption": "<p>Esterno del Castello Visconteo Mediceo di Melegnano (Credit @elecrescente - Instagram)</p>",
+   "featured_image": "/stories/il-castello-visconteo-mediceo-di-melegnano-dimora-di-piu-dinastie/imm-evidenza-2.jpg",
    "content": [
     {
      "_group": "heading",
@@ -17656,6 +17733,7 @@
    "abstract": "Duomo di Rimini e testimonianza rinascimentale della magnificenza malatestiana.",
    "cover_image": "/stories/tempio-malatestiano-rimini/banner-explorer-transformed.png",
    "cover_caption": "<p>Tempio Malatestiano di Rimini. Credits Gaia Porcellini</p>",
+   "featured_image": "/stories/tempio-malatestiano-rimini/immagine-in-evidenza-explorer.png",
    "content": [
     {
      "_group": "heading",
@@ -17891,6 +17969,7 @@
    "abstract": "Il monte San Michele, è un rilievo del Carso, della provincia di Gorizia.",
    "cover_image": "/stories/il-museo-allaperto-del-monte-san-michele/copia-di-template-banner-articolo-2.jpg",
    "cover_caption": "<p>foto di cris_23cc</p>",
+   "featured_image": "/stories/il-museo-allaperto-del-monte-san-michele/copia-di-template-immagine-in-evidenza-1.jpg",
    "content": [
     {
      "_group": "heading",
@@ -18133,6 +18212,7 @@
    "abstract": "Casa Museo del grande scultore verista a pochi passi dall'Italia.",
    "cover_image": "/stories/la-casa-museo-di-vincenzo-vela-a-pochi-passi-dal-confine-italiano/copia-di-template-banner-articolo-6.png",
    "cover_caption": "<p>Museo Vincenzo Vela @Roberto Pini</p>",
+   "featured_image": "/stories/la-casa-museo-di-vincenzo-vela-a-pochi-passi-dal-confine-italiano/1-2.png",
    "content": [
     {
      "_group": "heading",
@@ -18322,6 +18402,7 @@
    "abstract": "Castello risalente al XV secolo voluto da Alfonso V di Aragona.",
    "cover_image": "/stories/il-castello-aragonese-dischia-e-i-suoi-tesori/template.jpg",
    "cover_caption": "<p>Fotografia di Antonio Di Manso</p>",
+   "featured_image": "/stories/il-castello-aragonese-dischia-e-i-suoi-tesori/copia-di-template-immagine-in-evidenza-2.jpg",
    "content": [
     {
      "_group": "heading",
@@ -18574,6 +18655,7 @@
    "abstract": "Edificio Palladiano sito a Vicenza, sede storica del museo civico dal 1855.",
    "cover_image": "/stories/palazzo-chiericati-un-capolavoro-palladiano/copy-of-template-banner-articolo-5-1.jpg",
    "cover_caption": "<p>Credits Luca Zan</p>",
+   "featured_image": "/stories/palazzo-chiericati-un-capolavoro-palladiano/copy-of-template-immagine-in-evidenza-4.jpg",
    "content": [
     {
      "_group": "heading",
@@ -18820,6 +18902,7 @@
    "abstract": "Villa storica risalente al XVI secolo, famosa per il suo Ninfeo.",
    "cover_image": "/stories/la-villa-visconti-litta-di-lainate/banner-explorer.jpg",
    "cover_caption": "<p>Ingresso principale al Ninfeo della Villa Litta (Credits: Cecilia Cattaneo)</p>",
+   "featured_image": "/stories/la-villa-visconti-litta-di-lainate/imm-evidenza-3.jpg",
    "content": [
     {
      "_group": "heading",
@@ -19086,6 +19169,7 @@
    "abstract": "Il Tempio Nazionale a Maria Madre e Regina è un santuario mariano cattolico situato a nord della città di Trieste.",
    "cover_image": "/stories/il-formaggino-di-monte-grisa/copia-di-template-banner-articolo-4-1.jpg",
    "cover_caption": "<p>foto di montegrisa.org</p>",
+   "featured_image": "/stories/il-formaggino-di-monte-grisa/copia-di-template-immagine-in-evidenza-2-3.jpg",
    "content": [
     {
      "_group": "heading",
@@ -19307,6 +19391,7 @@
    "abstract": "Fortilizio militare simbolo del primo Barocco e storica proprietà della famiglia Meli Lupi.",
    "cover_image": "/stories/rocca-meli-lupi-di-soragna/banner-explorer-transformed.jpeg",
    "cover_caption": "<p>Rocca Meli Lupi di Soragna. Credits Parma1983</p>",
+   "featured_image": "/stories/rocca-meli-lupi-di-soragna/immagine-in-evidenza-explorer-1.jpg",
    "content": [
     {
      "_group": "heading",
@@ -19553,6 +19638,7 @@
    "abstract": "Villa composta da una casa museo e da un giardino botanico affacciata sulle acque del lago di Como.",
    "cover_image": "/stories/villa-monastero-un-complesso-eclettico-sulle-rive-del-lago-di-como/immagine-explorer-villa-monastero-1.png",
    "cover_caption": "<p>Villa Monastero, Varenna - Credits Christian Lorenz, 2024</p>",
+   "featured_image": "/stories/villa-monastero-un-complesso-eclettico-sulle-rive-del-lago-di-como/immagine-in-evidenza-villa-monastero.png",
    "content": [
     {
      "_group": "heading",
@@ -19804,6 +19890,7 @@
    "abstract": "Chiesa medievale affrescata fondata da Ariberto d'Intimiano nell'XI secolo",
    "cover_image": "/stories/il-capolavoro-medievale-di-san-vincenzo-al-galliano/copia-di-copia-di-copia-di-template-banner-articolo.jpg",
    "cover_caption": "<p>Basilica di San Vincenzo al Galliano, Credits @davideluatti</p>",
+   "featured_image": "/stories/il-capolavoro-medievale-di-san-vincenzo-al-galliano/copia-di-copia-di-copia-di-immagine-in-evidenza.jpg",
    "content": [
     {
      "_group": "heading",
@@ -20041,6 +20128,7 @@
    "abstract": "Castello Reale di Govone, residenza della casa reale sabauda per quasi tutto il XIX secolo.",
    "cover_image": "/stories/castello-reale-di-govone-il-fascino-sabaudo-nelle-langhe/copy-of-template-banner-articolo-2.png",
    "cover_caption": "<p>Castello Reale di Govone - @alessandro29479</p>",
+   "featured_image": "/stories/castello-reale-di-govone-il-fascino-sabaudo-nelle-langhe/copy-of-template-immagine-in-evidenza-3.png",
    "content": [
     {
      "_group": "heading",
@@ -20286,6 +20374,7 @@
    "abstract": "la chiesa, in stile romanico, è l'esempio più significativo della zona.",
    "cover_image": "/stories/chiesa-parrocchiale-dei-ss-pietro-e-paolo-a-brebbia-varese/copia-di-copia-di-copia-di-copia-di-copia-di-template-banner-articolo.png",
    "cover_caption": "<p>Chiesa dei SS. Pietro e Paolo, Brebbia (VA)</p>",
+   "featured_image": "/stories/chiesa-parrocchiale-dei-ss-pietro-e-paolo-a-brebbia-varese/copia-di-copia-di-copia-di-copia-di-copia-di-copia-di-copia-di-copia-di-immagine-in-evidenza.png",
    "content": [
     {
      "_group": "heading",
@@ -20462,6 +20551,7 @@
    "abstract": "Voluta dalla famiglia Brignole Sale, presenta un giardino all'italiana e un teatro settecentesco.",
    "cover_image": "/stories/villa-duchessa-di-galliera-a-genova-voltri/massimo-verrina-villa-fronte-3.jpg",
    "cover_caption": null,
+   "featured_image": "/stories/villa-duchessa-di-galliera-a-genova-voltri/1.png",
    "content": [
     {
      "_group": "heading",
@@ -20674,6 +20764,7 @@
    "abstract": "Residenza in origine chiamata Palazzo Orengo acquistata dal commerciante inglese Sir Thomas Hanbury nel 1867.",
    "cover_image": "/stories/villa-hanbury-e-suoi-i-giardini-botanici-a-ventimiglia/lotte-gronkjaer-copertina-scaled.jpg",
    "cover_caption": null,
+   "featured_image": "/stories/villa-hanbury-e-suoi-i-giardini-botanici-a-ventimiglia/1-1.png",
    "content": [
     {
      "_group": "heading",
@@ -20943,6 +21034,7 @@
    "abstract": "insieme all'Eremo di Montesiepi sono un complesso religioso affascinante della zona senese.",
    "cover_image": "/stories/l-abbazia-di-san-galgano-e-l-eremo-di-montesiepi/6e6a967a-4d66-4170-99a2-b40990529f69-2.jpeg",
    "cover_caption": "<p>Abbazia di San Galgano - Credits: Alice Uberti</p>",
+   "featured_image": "/stories/l-abbazia-di-san-galgano-e-l-eremo-di-montesiepi/imm-in-evidenza-explorer.png",
    "content": [
     {
      "_group": "heading",
@@ -21172,6 +21264,7 @@
    "abstract": "Il Giardino dei Tarocchi, realizzato da Niki de Saint Phalle a partire dal 1978, si trova nel cuore della Maremma toscana, precisamente a Garavicchio.",
    "cover_image": "/stories/il-giardino-dei-tarocchi-di-niki-de-saint-phalle-a-capalbio/7f00f8c8-a446-4ec7-bd05-af22faae2589.jpeg",
    "cover_caption": "<p>L'<em>Imperatrice</em>, Giardino dei Tarocchi - Credits Alice Uberti</p>",
+   "featured_image": "/stories/il-giardino-dei-tarocchi-di-niki-de-saint-phalle-a-capalbio/whatsapp-image-2025-05-26-at-14-31-46.jpeg",
    "content": [
     {
      "_group": "heading",
@@ -21369,6 +21462,7 @@
    "abstract": "L'origine, il centro e il cuore della città di Crema.",
    "cover_image": "/stories/il-duomo-di-crema-il-cuore-storico-della-citta/photo-5859269225464579681-y1.jpg",
    "cover_caption": null,
+   "featured_image": "/stories/il-duomo-di-crema-il-cuore-storico-della-citta/copia-di-template-immagine-in-evidenza-1.png",
    "content": [
     {
      "_group": "heading",
@@ -21634,6 +21728,7 @@
    "abstract": "il labirinto di bambù più grande al mondo, anche sede di eventi culturali e della collezione d'arte di Franco Maria Ricci.",
    "cover_image": "/stories/il-labirinto-della-masone-e-il-tesoro-di-franco-maria-ricci/copia-di-template-banner-articolo.png",
    "cover_caption": null,
+   "featured_image": "/stories/il-labirinto-della-masone-e-il-tesoro-di-franco-maria-ricci/copia-di-template-immagine-in-evidenza-1.png",
    "content": [
     {
      "_group": "heading",
@@ -21887,6 +21982,7 @@
    "abstract": "casa museo che accoglie la collezione ottocentesca dei fratelli Fausto e Giuseppe Bagatti Valsecchi.",
    "cover_image": "/stories/dove-l-arte-incontra-la-storia-casa-museo-bagatti-valsecchi/copia-di-copia-di-copia-di-copia-di-template-banner-articolo-2.png",
    "cover_caption": "<p>@elenadatrino_art @museobagattivalsecchi</p>",
+   "featured_image": "/stories/dove-l-arte-incontra-la-storia-casa-museo-bagatti-valsecchi/copia-di-copia-di-copia-di-copia-di-immagine-in-evidenza-2.png",
    "content": [
     {
      "_group": "heading",
@@ -22105,6 +22201,7 @@
    "abstract": "Reggia dei Colli Euganei di 350 stanze costruita a partire dal XVI secolo fino al XIX secolo, proprietà della famiglia Obizzi e poi degli Asburgo-Este.",
    "cover_image": "/stories/il-castello-del-catajo-la-reggia-dei-colli-euganei/castello-del-catajo-marcok-2017-ritagliata-20-scaled.jpg",
    "cover_caption": null,
+   "featured_image": "/stories/il-castello-del-catajo-la-reggia-dei-colli-euganei/copia-di-template-immagine-in-evidenza-1.jpg",
    "content": [
     {
      "_group": "heading",
@@ -22347,6 +22444,7 @@
    "abstract": "edificio in muratura a croce latina, a tre navate",
    "cover_image": "/stories/il-santuario-di-saronno-un-piccolo-gioiello-baroccco/saronno-santuario-della-beata-vergine-dei-miracoli-esterno-facciata-3-edited.jpg",
    "cover_caption": "<p>Santuario della Beata Vergine dei Miracoli (Saronno) - <a href=\"https://commons.wikimedia.org/wiki/Category:Santuario_della_Beata_Vergine_dei_Miracoli_(Saronno)#/media/File:Saronno_-_Santuario_della_Beata_Vergine_dei_Miracoli_-_2024-09-26_21-28-39_001.JPG\">wiki commons</a></p>",
+   "featured_image": "/stories/il-santuario-di-saronno-un-piccolo-gioiello-baroccco/saronno-santuario-della-beata-vergine-dei-miracoli-esterno-facciata-3-1.jpg",
    "content": [
     {
      "_group": "heading",
@@ -22548,6 +22646,7 @@
    "abstract": "vecchio cascinale originale allestita a museo",
    "cover_image": "/stories/il-rifugio-poetico-di-cesare-pavese-a-santo-stefano-belbo/20250619-220710-edited-e1751392033692.jpg",
    "cover_caption": "<p>La casa di Cesare Pavese, Santo Stefano Belbo - <a href=\"https://www.instagram.com/_lorrainebrownie_/?e=3b770c91-d5c3-4097-b203-cfc0e43f3d5a&amp;g=5\">_lorrainebrownie_</a></p>",
+   "featured_image": "/stories/il-rifugio-poetico-di-cesare-pavese-a-santo-stefano-belbo/20250619-220710-edited-e1751392033692.jpg",
    "content": [
     {
      "_group": "heading",
@@ -22777,6 +22876,7 @@
    "abstract": "il palazzo è un imponente edificio storico, sede del Comune e della Biblioteca Civica, con annessi splendidi Giardini Estensi.",
    "cover_image": "/stories/palazzo-estense-e-i-suoi-giardini-a-varese-la-versailles-di-milano/copia-di-copia-di-copia-di-copia-di-copia-di-copia-di-template-banner-articolo.png",
    "cover_caption": "<p>Facciata di Palazzo Estense, Varese. Credits Eleonora Pulici</p>",
+   "featured_image": "/stories/palazzo-estense-e-i-suoi-giardini-a-varese-la-versailles-di-milano/copia-di-copia-di-copia-di-copia-di-immagine-in-evidenza-2.png",
    "content": [
     {
      "_group": "heading",
@@ -23001,6 +23101,7 @@
    "abstract": "Complesso funebre monumentale costruito da Carlo Scarpa e facente parte del patrimonio del FAI dal 2022.",
    "cover_image": "/stories/un-luogo-dello-spirito-il-memoriale-brion-di-carlo-scarpa/copia-di-template-banner-articolo-2-1.jpg",
    "cover_caption": null,
+   "featured_image": "/stories/un-luogo-dello-spirito-il-memoriale-brion-di-carlo-scarpa/immagine-in-evidenza-tomba-brion.jpg",
    "content": [
     {
      "_group": "heading",
@@ -23237,6 +23338,7 @@
    "abstract": "Imponente fortezza rinascimentale del XV secolo, costruita per volere di Pier Maria Rossi. La sua struttura robusta e maestosa, con torri e merlature, ospita sale affrescate ricche di simbolismo.",
    "cover_image": "/stories/castello-di-torrechiara-viaggio-tra-storia-arte-e-leggende/castello-di-torrechiara-birdsview-scaled.jpg",
    "cover_caption": "<p>Castello di Torrechiara, credits Mdntb - Own work, CC BY-SA 4.0, <a href=\"https://commons.wikimedia.org/w/index.php?curid=79748205\">Wiki Commons</a></p>",
+   "featured_image": "/stories/castello-di-torrechiara-viaggio-tra-storia-arte-e-leggende/copia-di-template-immagine-in-evidenza-3.jpg",
    "content": [
     {
      "_group": "heading",
@@ -23716,6 +23818,7 @@
    "abstract": "Ex convento benedettino fondato tra il VI e il VII secolo, noto per la sua affascinante architettura e i preziosi affreschi. È un importante esempio di arte rinascimentale e spiritualità.",
    "cover_image": "/stories/monastero-di-san-paolo/i-pr-parma13.jpeg",
    "cover_caption": "<p>Vista della torre del Monastero di San Paolo, credits Szeder László - Own work, CC BY-SA 4.0, <a href=\"https://commons.wikimedia.org/w/index.php?curid=3768967\">Wiki Commons</a></p>",
+   "featured_image": "/stories/monastero-di-san-paolo/copia-di-template-immagine-in-evidenza-1.jpg",
    "content": [
     {
      "_group": "heading",
@@ -24215,6 +24318,7 @@
    "abstract": "Capolavoro dell'architettura romanica, accanto alla Cattedrale. Costruito tra il 1196 e il 1270, è una struttura ottagonale in marmo rosso di Verona, arricchita da intricati rilievi e dettagli scultorei.",
    "cover_image": "/stories/battistero-di-parma-tra-romanico-e-gotico-un-viaggio/battistero-parma-scaled.jpg",
    "cover_caption": "<p>Battistero di Parma, credits Vitold Muratov - Opera propria, CC BY-SA 3.0, <a href=\"https://commons.wikimedia.org/w/index.php?curid=25736713\">Wiki Commons</a></p>",
+   "featured_image": "/stories/battistero-di-parma-tra-romanico-e-gotico-un-viaggio/copia-di-template-immagine-in-evidenza-2.jpg",
    "content": [
     {
      "_group": "heading",
@@ -24684,6 +24788,7 @@
    "abstract": "Capolavoro dell'architettura romanica situato nel cuore della città. Costruito tra il XI e il XII secolo, è famoso per la sua facciata in marmo rosa e la splendida cupola affrescata dal Correggio.",
    "cover_image": "/stories/cattedrale-di-parma-tra-storia-cultura-e-capolavori-artistici/cathedral-facade-parma-italy-2019-03-edited-scaled.jpg",
    "cover_caption": "<p>Facciata del Duomo di Parma, credits Kgbo - Opera propria, CC BY-SA 4.0, <a href=\"https://commons.wikimedia.org/w/index.php?curid=82177726\">Wiki Commons</a></p>",
+   "featured_image": "/stories/cattedrale-di-parma-tra-storia-cultura-e-capolavori-artistici/copia-di-template-immagine-in-evidenza.jpg",
    "content": [
     {
      "_group": "heading",
@@ -25148,6 +25253,7 @@
    "abstract": "villa storica di stile barocco del XVII secolo, oggi fa parte del Patrimonio dell'Unesco.",
    "cover_image": "/stories/alla-scoperta-della-venaria-reale-il-gioiello-barocco-del-piemonte/copia-di-copia-di-copia-di-copia-di-copia-di-template-banner-articolo-4.png",
    "cover_caption": "<p>@monsubarachin</p>",
+   "featured_image": "/stories/alla-scoperta-della-venaria-reale-il-gioiello-barocco-del-piemonte/copia-di-copia-di-copia-di-immagine-in-evidenza-3.png",
    "content": [
     {
      "_group": "heading",
@@ -25446,6 +25552,7 @@
    "abstract": "Lombardia –un castello medievale del XV secolo ristrutturato da Bartolomeo Colleoni, celebre per i suoi gli affreschi rinascimentali e per le sue rievocazioni storiche.",
    "cover_image": "/stories/castello-di-malpaga/16-1.png",
    "cover_caption": "<p>@castellodimalpaga - castello di malpaga</p>",
+   "featured_image": "/stories/castello-di-malpaga/55-1.png",
    "content": [
     {
      "_group": "heading",
@@ -25717,6 +25824,7 @@
    "abstract": "Fortezza medievale del XV secolo, ben conservata e simbolo dell’architettura militare lombarda, oggi aperta al pubblico come sito storico e culturale di grande interesse.",
    "cover_image": "/stories/la-rocca-di-soncino-un-viaggio-nel-medioevo-lombardo/da-modificare.png",
    "cover_caption": "<p>@sara.bonny92 - Rocca sforzesca di Soncino</p>",
+   "featured_image": "/stories/la-rocca-di-soncino-un-viaggio-nel-medioevo-lombardo/20.png",
    "content": [
     {
      "_group": "heading",
@@ -25990,6 +26098,7 @@
    "abstract": "Fondazione Prada presenta “Dash - Cao Fei”, in mostra il nuovo progetto monografico dell’artista, dal 9 aprile al 28 settembre 2026.",
    "cover_image": "/stories/cao-fei-dash-l-agricoltura-cibernetica-a-fondazione-prada-milano/1-dash.jpg",
    "cover_caption": "<p>Cao Fei \"Dash\", 2026, Video a doppio canale, colori, suono, 47 min. Courtesy l’artista, Vitamin Creative Space, e Sprüth MagersOpera prodotta da Fondazione Prada in occasione della mostra “Dash”</p>",
+   "featured_image": "/stories/cao-fei-dash-l-agricoltura-cibernetica-a-fondazione-prada-milano/1-dash.jpg",
    "content": [
     {
      "_group": "subheading",
@@ -26189,6 +26298,7 @@
    "abstract": null,
    "cover_image": null,
    "cover_caption": null,
+   "featured_image": "/stories/letizia-cariello-riempie-la-stanza-della-gam-con-parnassus/letia-letizia-cariello-al-lavoro-su-calendario-vento-courtesy-of-the-artist-gam-milano-ph-michele-nastasi.jpg",
    "content": [
     {
      "_group": "paragraph",

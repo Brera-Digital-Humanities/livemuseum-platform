@@ -1,0 +1,14 @@
+list: $/quivi/poi/models/poireport/columns.yaml
+modelClass: Quivi\Poi\Models\PoiReport
+title: Segnalazioni POI
+recordUrl: quivi/poi/pois/update/:poi_id
+recordsPerPage: 50
+showCheckboxes: false
+
+defaultSort:
+    column: updated_at
+    direction: desc
+
+toolbar:
+    search:
+        prompt: Cerca per ID POI, titolo o dettagli

@@ -21,6 +21,9 @@ $canManage = BackendAuth::getUser() && BackendAuth::getUser()->hasAccess('quivi.
         <a href="<?= Backend::url('quivi/poi/stories/update/' . $story->id) ?>" class="btn btn-primary wn-icon-pencil">
             Modifica la scheda editoriale
         </a>
+        <a href="<?= e(\Quivi\Poi\Classes\StoryPreview::url($story->id)) ?>" target="_blank" class="btn btn-default wn-icon-eye">
+            Anteprima
+        </a>
     <?php endif ?>
 <?php else: ?>
     <p class="help-block">

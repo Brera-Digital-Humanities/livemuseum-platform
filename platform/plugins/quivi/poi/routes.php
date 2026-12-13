@@ -5,9 +5,13 @@ use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use Quivi\Poi\Models\Poi as PoiModel;
+use Quivi\Poi\Models\PoiReport;
 use System\Models\File as SystemFile;
 use Quivi\Profile\Classes\JwtMiddleware;
+use Winter\User\Models\Settings as UserSettings;
+use Winter\User\Models\User as UserModel;
 
 const LM_POI_DETAIL_PICTURES_LIMIT = 4;
 
@@ -2024,24 +2028,35 @@ function lmMockPoi($identifier, array $options = [])
     return $row ? lmPoiResponse($row, $options) : null;
 }
 
+function lmPoiSearchTerms(string $term): array
+{
+    $stopWords = [
+        'a', 'ad', 'al', 'allo', 'alla', 'ai', 'agli', 'alle', 'all',
+        'con', 'da', 'dal', 'dallo', 'dalla', 'dai', 'dagli', 'dalle', 'dall',
+        'di', 'del', 'dello', 'della', 'dei', 'degli', 'delle', 'dell', 'd',
+        'e', 'ed', 'o', 'od', 'il', 'lo', 'la', 'i', 'gli', 'le', 'l',
+        'in', 'nel', 'nello', 'nella', 'nei', 'negli', 'nelle', 'nell',
+        'per', 'su', 'sul', 'sullo', 'sulla', 'sui', 'sugli', 'sulle', 'sull',
+        'tra', 'fra', 'un', 'uno', 'una',
+    ];
+    preg_match_all('/[\p{L}\p{N}][\p{L}\p{N}\p{M}]*/u', mb_strtolower($term, 'UTF-8'), $matches);
+
+    return array_values(array_unique(array_diff($matches[0] ?? [], $stopWords)));
+}
+
 function lmSearchPoisQuery($query, Request $request = null)
 {
-    $term = trim((string) $query);
+    $terms = lmPoiSearchTerms(trim((string) $query));
     $q    = lmPoiBaseQuery();
 
-    if (strlen($term) >= 3) {
-        $safe    = str_replace(['\'', '"', '*', '+', '-', '~', '<', '>', '(', ')', '@'], ' ', $term);
-        $boolean = implode(' ', array_map(fn($w) => $w . '*', array_filter(explode(' ', $safe))));
-        $q->whereRaw(
-            'MATCH(title, city, province, region, category_app, fulladdress) AGAINST(? IN BOOLEAN MODE)',
-            [$boolean]
-        )->orderByRaw(
-            'MATCH(title, city, province, region, category_app, fulladdress) AGAINST(? IN BOOLEAN MODE) DESC',
-            [$boolean]
-        );
+    if (!$terms) {
+        $q->whereRaw('0 = 1');
+    } elseif (count($terms) === 1 && mb_strlen($terms[0], 'UTF-8') < 3) {
+        $q->where('title', 'like', $terms[0] . '%')->orderBy('title');
     } else {
-        $like = str_replace(['%', '_'], ['\%', '\_'], $term) . '%';
-        $q->where('title', 'like', $like)->orderBy('title');
+        $boolean = implode(' ', array_map(fn($word) => '+' . $word . '*', $terms));
+        $match = 'MATCH(title, city, province, region, category_app, fulladdress) AGAINST(? IN BOOLEAN MODE)';
+        $q->whereRaw($match, [$boolean])->orderByRaw($match . ' DESC', [$boolean]);
     }
 
     if ($request) {
@@ -2670,7 +2685,7 @@ Route::group(['prefix' => 'api/v1/pois'], function () {
         $q = trim((string) $request->input('q', ''));
         ['page' => $page, 'perPage' => $perPage, 'offset' => $offset] = lmPageParams($request, 100, 500);
 
-        if ($q !== '' && strlen($q) < 2) {
+        if ($q !== '' && mb_strlen($q, 'UTF-8') < 2) {
             return Response::json(['error' => 'Query too short. Minimum 2 characters.'], 422);
         }
 
@@ -2821,6 +2836,46 @@ Route::group(['prefix' => 'api/v1/pois'], function () {
 
         return lmSetBookmark($request, false, 'poi', $poi['id']);
     });
+
+    Route::post('{id}/report', function (Request $request, $id) {
+        $validator = Validator::make($request->all(), [
+            'reason' => ['required', 'string', Rule::in(array_keys(PoiReport::REASONS))],
+            'description' => 'required_if:reason,other|nullable|string|max:2000',
+        ]);
+
+        if ($validator->fails()) {
+            return Response::json(['errors' => $validator->errors()], 422);
+        }
+
+        $data = $validator->validated();
+        $poiId = (int) $id;
+        $userId = (int) $request->attributes->get('api_user')->id;
+
+        $reported = Db::transaction(function () use ($poiId, $userId, $data) {
+            $poi = Db::table('quivi_poi_pois')->where('id', $poiId)->whereNull('deleted_at')->sharedLock()->first(['id']);
+            if (!$poi) {
+                return false;
+            }
+
+            $now = now();
+            Db::table('quivi_poi_reports')->upsert([[
+                'poi_id' => $poiId,
+                'user_id' => $userId,
+                'reason' => $data['reason'],
+                'description' => lmPoiText($data['description'] ?? null),
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]], ['poi_id', 'user_id'], ['reason', 'description', 'updated_at']);
+
+            return true;
+        }, 3);
+
+        if (!$reported) {
+            return Response::json(['error' => 'POI not found.'], 404);
+        }
+
+        return Response::json(['reported' => true, 'poi_id' => $poiId]);
+    })->whereNumber('id')->middleware(JwtMiddleware::class);
 
     Route::get('{identifier}/view', function ($identifier) {
         $row = lmFindPoiRow($identifier);
@@ -3513,22 +3568,39 @@ Route::group(['prefix' => 'api/v1/users'], function () {
     })->where('id', '[0-9]+');
 
     Route::get('{id}/profile', function ($id) {
+        $user = UserModel::query()
+            ->where('is_guest', false)
+            ->when(UserSettings::get('require_activation', true), fn($query) => $query->isActivated())
+            ->find((int) $id, ['id', 'username']);
+
+        if (!$user) {
+            return Response::json(['error' => 'User not found.'], 404);
+        }
+
+        $userId = (int) $user->getKey();
+        $username = trim((string) $user->username);
+        // Winter.User can use the login email as the username for older accounts.
+        if ($username === '' || str_contains($username, '@')) {
+            $username = 'utente-' . $userId;
+        }
+
+        $avatar = $user->avatar;
         return Response::json([
-            'id'            => (int) $id,
-            'username'      => lmMockUser($id)['username'],
-            'avatar'        => lmMockUser($id)['avatar'],
+            'id'            => $userId,
+            'username'      => $username,
+            'avatar'        => $avatar && $avatar->isPublic() ? lmPictureSystemFileUrl($avatar) : null,
             'num_followers' => 128,
             'num_followeds' => 86,
             'num_comments'  => 34,
             'num_pics'      => 12,
             'num_bookmarks' => 19,
-            'num_badges'    => count(lmMockUserBadges($id)),
-            'badges'        => lmMockUserBadges($id),
+            'num_badges'    => count(lmMockUserBadges($userId)),
+            'badges'        => lmMockUserBadges($userId),
             'followers'     => [lmMockUser(2), lmMockUser(3), lmMockUser(4)],
             'followeds'     => [lmMockUser(1), lmMockUser(3)],
-            'ranking'       => lmUserRanking((int) $id),
+            'ranking'       => lmUserRanking($userId),
         ]);
-    });
+    })->whereNumber('id');
 
     Route::get('{id}/pictures', function ($id) {
         return Response::json([
@@ -3816,3 +3888,9 @@ Route::group(['prefix' => 'api/v1/itineraries'], function () {
         return Response::json(lmItineraryResponse($updatedRow, true));
     });
 });
+
+// Preview of an editorial sheet, drafts included, for logged-in backend users
+// (Quivi\Poi\Classes\StoryPreview). "web" middleware: needs the backend session.
+Route::get('anteprima/schede/{id}', function ($id) {
+    return (new \Quivi\Poi\Classes\StoryPreview)->show($id);
+})->middleware('web')->where('id', '[0-9]+');

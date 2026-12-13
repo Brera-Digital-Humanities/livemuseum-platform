@@ -75,3 +75,12 @@
 1.0.26:
     - 'Add lookup indexes for POI slugs and codes'
     - poi_identifier_indexes.php
+1.0.27:
+    - 'Add featured image to editorial sheets'
+    - story_featured_image.php
+1.0.28:
+    - 'Featured images of the sheets imported from the WordPress blog'
+    - import_wp_explorer_featured_images.php
+1.0.29:
+    - 'Add reports for incorrect POI data'
+    - poi_reports_schema.php

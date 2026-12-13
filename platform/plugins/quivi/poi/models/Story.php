@@ -182,6 +182,8 @@ class Story extends Model
             'abstract' => static::apiText($this->abstract),
             'cover_image_url' => static::mediaUrl($this->cover_image),
             'cover_caption' => static::apiText($this->cover_caption),
+            // Image of cards and lists; the cover when no featured image is set
+            'featured_image_url' => static::mediaUrl($this->featured_image ?: $this->cover_image),
             'tags' => $this->tags->map(function ($tag) {
                 return ['name' => $tag->name, 'slug' => $tag->slug];
             })->values()->all(),

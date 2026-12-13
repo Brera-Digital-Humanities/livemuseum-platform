@@ -625,11 +625,11 @@ curl "http://localhost:8091/api/v1/pois/all" \
 }</code></pre>
 
             <h3><span class="method get">GET</span> <span class="path">/api/v1/pois/search?q=Amiternum</span></h3>
-            <p>Ricerca testuale full-text su titolo, categoria, città, provincia, regione. Senza <code>q</code> funziona come endpoint di listing filtrato. Risultati ordinati per rilevanza quando <code>q</code> è presente, per titolo altrimenti.</p>
+            <p>Ricerca full-text su titolo, categoria, città, provincia, regione e indirizzo. Ogni termine significativo è obbligatorio e può corrispondere a un prefisso, anche in campi diversi. Articoli, preposizioni e congiunzioni comuni come <code>di</code>, <code>della</code> ed <code>e</code> vengono ignorati. Per esempio, <code>cattedrale di parma</code> cerca sia <code>cattedrale</code> sia <code>parma</code>. Senza <code>q</code> l'endpoint restituisce la lista filtrata per titolo.</p>
             <table>
                 <thead><tr><th>Parametro query</th><th>Obbligo</th><th>Note</th></tr></thead>
                 <tbody>
-                    <tr><td><code>q</code></td><td>No</td><td>Testo da cercare. Minimo 2 caratteri (422 se più corto). Con 2 caratteri usa LIKE prefix su <code>title</code>; con 3+ usa FULLTEXT su tutti i campi ordinato per rilevanza.</td></tr>
+                    <tr><td><code>q</code></td><td>No</td><td>Testo da cercare. Minimo 2 caratteri (422 se più corto). Un solo termine significativo di 1–2 caratteri cerca per prefisso del titolo. Una query composta solo da parole ignorate o punteggiatura restituisce una lista vuota.</td></tr>
                     <tr><td><code>page</code></td><td>No</td><td>Numero di pagina (default 1).</td></tr>
                     <tr><td><code>per_page</code> / <code>limit</code></td><td>No</td><td>Elementi per pagina. Default 100, max 500.</td></tr>
                     <tr><td><code>category</code></td><td>No</td><td>Filtra per categoria esatta (es. <code>Chiesa</code>, <code>Museo</code>). Combinabile con <code>q</code>.</td></tr>
@@ -698,6 +698,7 @@ curl "http://localhost:8091/api/v1/pois/search?region=Sicilia&per_page=5"</code>
                     <tr><td><code>abstract</code></td><td><code>string | null</code></td><td>Testo introduttivo breve, testo semplice.</td></tr>
                     <tr><td><code>cover_image_url</code></td><td><code>string | null</code></td><td>URL assoluto dell'immagine di copertina.</td></tr>
                     <tr><td><code>cover_caption</code></td><td><code>string | null</code></td><td>Didascalia e crediti della copertina, <strong>HTML</strong>.</td></tr>
+                    <tr><td><code>featured_image_url</code></td><td><code>string | null</code></td><td>Immagine in evidenza, da usare nelle card e negli elenchi. Se la redazione non l'ha impostata vale la copertina (<code>cover_image_url</code>).</td></tr>
                     <tr><td><code>tags</code></td><td><code>{name, slug}[]</code></td><td>Tag della scheda, in ordine alfabetico (come i tag del vecchio blog, es. <code>architetturaromanica</code>, <code>Parma</code>). Lista vuota se non ce ne sono.</td></tr>
                     <tr><td><code>blocks</code></td><td><code>StoryBlock[]</code></td><td>Corpo della scheda, blocchi nell'ordine di visualizzazione (tabella sotto).</td></tr>
                     <tr><td><code>sources</code></td><td><code>{label, url}[]</code></td><td>Fonti del testo. <code>url</code> può essere <code>null</code> (es. un libro).</td></tr>
@@ -742,6 +743,7 @@ curl "http://localhost:8091/api/v1/pois/search?region=Sicilia&per_page=5"</code>
     "abstract": "Testo introduttivo...",
     "cover_image_url": "https://.../media/stories/amiternum/cover.jpg",
     "cover_caption": "&lt;p&gt;Credits &lt;a href=\"https://commons.wikimedia.org\"&gt;Wiki Commons&lt;/a&gt;&lt;/p&gt;",
+    "featured_image_url": "https://.../media/stories/amiternum/card.jpg",
     "tags": [{ "name": "architetturaromanica", "slug": "architetturaromanica" }, { "name": "Parma", "slug": "parma" }],
     "blocks": [
       { "type": "heading", "text": "Architettura" },
@@ -780,6 +782,21 @@ curl "http://localhost:8091/api/v1/pois/search?region=Sicilia&per_page=5"</code>
 
             <h3><span class="method post">POST</span> <span class="path">/api/v1/pois/{id|slug}/bookmark</span> <span class="badge auth">Auth</span></h3>
             <p>Salva un POI nei bookmark dell'utente corrente. Campo opzionale: <code>folder_id</code>. <code>DELETE</code> sullo stesso path rimuove il bookmark.</p>
+
+            <h3><span class="method post">POST</span> <span class="path">/api/v1/pois/{id}/report</span> <span class="badge auth">Auth</span></h3>
+            <p>Registra una segnalazione per la redazione. Usa l'ID numerico del POI e il JWT dell'utente. Un nuovo invio dello stesso utente sullo stesso POI aggiorna la segnalazione esistente.</p>
+            <table>
+                <thead><tr><th>Campo JSON</th><th>Obbligo</th><th>Note</th></tr></thead>
+                <tbody>
+                    <tr><td><code>reason</code></td><td>Sì</td><td><code>wrong_location</code> (posizione errata), <code>wrong_information</code> (dati errati), <code>duplicate</code> (duplicato) oppure <code>other</code> (altro).</td></tr>
+                    <tr><td><code>description</code></td><td>Solo per <code>other</code></td><td>Dettagli facoltativi per gli altri motivi. Massimo 2000 caratteri.</td></tr>
+                </tbody>
+            </table>
+            <pre><code>curl -X POST "{{baseUrl}}/api/v1/pois/83725/report" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"reason":"wrong_location","description":"La Rocca dei Gonzaga si trova a Novellara."}'</code></pre>
+            <p>Risponde <code>200</code> con <code>{"reported":true,"poi_id":83725}</code>. Gli errori sono <code>401</code> o <code>403</code> per l'accesso, <code>404</code> per un POI inesistente o eliminato, <code>422</code> per un payload non valido.</p>
         </section>
 
         <section>
@@ -924,9 +941,11 @@ const { logged } = await fetch('/api/v1/users/check', {
             <h2>Social Users</h2>
             <h3><span class="method get">GET</span> <span class="path">/api/v1/users/{id}/profile</span></h3>
             <p>Profilo pubblico con follower, following, contatori commenti, foto, bookmark, badge e <code>ranking</code>.</p>
+            <p><code>username</code> è il nome pubblico dell'utente richiesto. Per gli account senza un nome pubblico, inclusi quelli che usano l'email come username, l'API restituisce <code>utente-{id}</code>. <code>avatar</code> è l'URL dell'avatar pubblico oppure <code>null</code>. Per un profilo non disponibile l'endpoint restituisce <code>404</code>.</p>
             <pre><code>{
   "id": 5,
   "username": "laura",
+  "avatar": null,
   ...
   "ranking": {
     "authority": 8,

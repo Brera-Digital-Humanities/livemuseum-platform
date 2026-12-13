@@ -34,6 +34,13 @@
                     class="btn btn-default">
                     Salva e chiudi
                 </button>
+                <a
+                    href="<?= e(\Quivi\Poi\Classes\StoryPreview::url($formModel->id)) ?>"
+                    target="_blank"
+                    class="btn btn-default wn-icon-eye"
+                    title="Apre l'anteprima in una nuova scheda del browser. Mostra l'ultima versione salvata: salva prima di aprirla.">
+                    Anteprima
+                </a>
                 <span class="btn-text">
                     oppure <a href="<?= Backend::url('quivi/poi/stories') ?>">Annulla</a>
                 </span>

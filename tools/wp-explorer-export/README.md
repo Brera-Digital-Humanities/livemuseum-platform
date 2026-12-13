@@ -39,6 +39,27 @@ Serve solo se cambiano i post o le regole di conversione.
 
    Il rollback elimina le schede importate e i loro tag. I dati scritti sui POI restano.
 
+### Immagine in evidenza
+
+`export.py` legge anche l'immagine in evidenza di WordPress (`_thumbnail_id`) e la mette in `featured_image` nel file dati, copiandola nella cartella della scheda. Nel blog era l'immagine delle card: in 105 post su 108 è diversa dalla copertina.
+
+La assegna alle schede importate la migrazione 1.0.28 (`updates/import_wp_explorer_featured_images.php`), solo dove il campo è vuoto.
+
+### Senza la cartella uploads locale
+
+La cartella `wp-content/uploads` della copia locale è stata rimossa (dicembre 2026). Le immagini si leggono allora dal blog ancora online e passano direttamente su S3, senza occupare il disco:
+
+```bash
+cd tools/wp-explorer-export
+python3 export.py --uploads-url https://mag.livemuseum.it/wp-content/uploads
+docker exec -i -e MANIFEST=temp/wp-explorer-media.json livemuseum-platform \
+    php artisan tinker < tools/wp-explorer-export/upload_media.php
+```
+
+- `export.py` non copia nulla: scrive in `platform/storage/temp/wp-explorer-media.json` l'elenco *percorso nella Media Library → URL*.
+- `upload_media.php` scarica in memoria e carica su S3 solo le immagini che non ci sono già.
+- I nomi dei file sono gli stessi dell'export da cartella locale, quindi i percorsi nel file dati non cambiano.
+
 ## Regole di conversione
 
 Sono in `convert.py`.

@@ -610,9 +610,23 @@
           ],
           "request": {
             "method": "POST",
-            "auth": { "type": "noauth" },
-            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Accept", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"login\": \"{{login}}\",\n  \"password\": \"{{password}}\",\n  \"mobile_session\": true\n}" },
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"login\": \"{{login}}\",\n  \"password\": \"{{password}}\",\n  \"mobile_session\": true\n}"
+            },
             "url": "{{baseUrl}}/api/v1/users/login"
           },
           "response": []
@@ -639,9 +653,23 @@
           ],
           "request": {
             "method": "POST",
-            "auth": { "type": "noauth" },
-            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Accept", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"refresh_token\": \"{{mobileRefreshToken}}\"\n}" },
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh_token\": \"{{mobileRefreshToken}}\"\n}"
+            },
             "url": "{{baseUrl}}/api/v1/users/refresh",
             "description": "The refresh token goes in the JSON body and authenticates the request even after the access JWT expires."
           },
@@ -667,9 +695,23 @@
           ],
           "request": {
             "method": "POST",
-            "auth": { "type": "noauth" },
-            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Accept", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"refresh_token\": \"{{mobileRefreshToken}}\"\n}" },
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh_token\": \"{{mobileRefreshToken}}\"\n}"
+            },
             "url": "{{baseUrl}}/api/v1/users/logout"
           },
           "response": []
@@ -1207,7 +1249,7 @@
                 }
               ]
             },
-            "description": "Full-text search on title, category, city, province, region.\n- q < 2 chars → 422\n- q = 2 chars → LIKE prefix on title only, ordered by title\n- q ≥ 3 chars → FULLTEXT index, ordered by relevance\nmeta.filters (categories + services) only returned when q is absent."
+            "description": "Full-text search across title, category, city, province, region and address. Common Italian stopwords such as di and della are ignored. All remaining terms must match, even across different fields. For example, cattedrale di parma requires both cattedrale and parma. A single remaining term of 1–2 characters matches the title prefix. A query with only stopwords or punctuation returns no results. A non-empty q shorter than 2 characters returns 422. meta.filters is returned when q is absent."
           },
           "response": []
         },
@@ -1215,7 +1257,12 @@
           "name": "List POIs with a published Story",
           "request": {
             "method": "GET",
-            "header": [{ "key": "Accept", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
             "url": "{{baseUrl}}/api/v1/pois/search?withStory=1&page=1&per_page=20",
             "description": "List POIs with a published Story using the regular paginated search endpoint. You can also use withStory=1 with q, category or other filters. Story content is returned by the POI detail endpoint."
           },
@@ -1383,7 +1430,7 @@
                   "  var json = pm.response.json();",
                   "  pm.expect(json).to.have.property('story');",
                   "  if (json.story !== null) {",
-                  "    pm.expect(json.story).to.include.keys('id', 'slug', 'title', 'author', 'abstract', 'cover_image_url', 'cover_caption', 'tags', 'blocks', 'sources', 'photo_sources', 'published_at', 'updated_at');",
+                  "    pm.expect(json.story).to.include.keys('id', 'slug', 'title', 'author', 'abstract', 'cover_image_url', 'cover_caption', 'featured_image_url', 'tags', 'blocks', 'sources', 'photo_sources', 'published_at', 'updated_at');",
                   "    pm.expect(json.story.blocks).to.be.an('array');",
                   "    pm.expect(json.story.tags).to.be.an('array');",
                   "    json.story.blocks.forEach(function (block) {",
@@ -1450,7 +1497,7 @@
                   "  var json = pm.response.json();",
                   "  pm.expect(json).to.have.property('story');",
                   "  if (json.story !== null) {",
-                  "    pm.expect(json.story).to.include.keys('id', 'slug', 'title', 'author', 'abstract', 'cover_image_url', 'cover_caption', 'tags', 'blocks', 'sources', 'photo_sources', 'published_at', 'updated_at');",
+                  "    pm.expect(json.story).to.include.keys('id', 'slug', 'title', 'author', 'abstract', 'cover_image_url', 'cover_caption', 'featured_image_url', 'tags', 'blocks', 'sources', 'photo_sources', 'published_at', 'updated_at');",
                   "    pm.expect(json.story.blocks).to.be.an('array');",
                   "    pm.expect(json.story.tags).to.be.an('array');",
                   "    json.story.blocks.forEach(function (block) {",
@@ -1485,6 +1532,24 @@
               ]
             },
             "description": "POI detail by id or slug. Includes the place data (website, social_links, related_links, external_links, opening_days_info, opening_hours_info, tickets_info, booking_info, guided_tour_info) and `story`: the published editorial sheet ({title, author, abstract, cover_image_url, cover_caption, tags[], blocks[], sources, photo_sources}) or null. Every POI object (lists too) has `story_updated_at`: last change of the sheet visible in the API (ISO 8601 or null), to know when to reload the detail. Block types: heading, subheading, paragraph, image, gallery, media_text, quote, table. See docs/api.html."
+          },
+          "response": []
+        },
+        {
+          "name": "Report incorrect POI data",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"wrong_location\",\n  \"description\": \"Il punto sulla mappa non coincide con l'indirizzo della scheda.\"\n}"
+            },
+            "url": "{{baseUrl}}/api/v1/pois/{{poiId}}/report",
+            "description": "Report a POI by numeric ID. reason is wrong_location, wrong_information, duplicate or other. description is required for other and may contain up to 2000 characters. Returns 200 with {reported: true, poi_id}. Repeated submissions update the same user's report for that POI."
           },
           "response": []
         },
@@ -2366,13 +2431,16 @@
               "listen": "test",
               "script": {
                 "exec": [
-                  "pm.test('status is 200', function () {",
-                  "  pm.expect([200]).to.include(pm.response.code);",
-                  "});",
-                  "pm.test('response is json', function () {",
-                  "  pm.response.to.be.withBody;",
-                  "  pm.expect(function () { pm.response.json(); }).not.to.throw();",
-                  "});"
+                  "pm.test('status is 200 or 404', function () { pm.expect([200, 404]).to.include(pm.response.code); });",
+                  "if (pm.response.code === 200) {",
+                  "  const profile = pm.response.json();",
+                  "  pm.test('public identity matches the requested ID', function () {",
+                  "    pm.expect(profile.id).to.eql(Number(pm.variables.get('userId')));",
+                  "    pm.expect(profile.username).to.be.a('string');",
+                  "    pm.expect(profile.username).not.to.include('@');",
+                  "    pm.expect(profile).not.to.have.property('email');",
+                  "  });",
+                  "}"
                 ],
                 "type": "text/javascript"
               }
@@ -2399,7 +2467,7 @@
                 "profile"
               ]
             },
-            "description": "Returns public user profile including ranking: {authority, photography}. authority = likes received on comments; photography = likes received on pictures."
+            "description": "Returns the requested user's public profile with username, public avatar URL or null, and ranking. Accounts without a public username use utente-{id}, keeping the email private. An unavailable profile returns 404."
           },
           "response": []
         },
@@ -2459,6 +2527,12 @@
                   "pm.test('response is json', function () {",
                   "  pm.response.to.be.withBody;",
                   "  pm.expect(function () { pm.response.json(); }).not.to.throw();",
+                  "});",
+                  "pm.test('only photos for the requested POI', function () {",
+                  "  var poiId = Number(pm.collectionVariables.get('poiId'));",
+                  "  var photos = pm.response.json().data;",
+                  "  pm.expect(photos).to.be.an('array');",
+                  "  pm.expect(photos.every(function (photo) { return photo.poi_id === poiId; })).to.be.true;",
                   "});"
                 ],
                 "type": "text/javascript"
@@ -2563,12 +2637,6 @@
                   "pm.test('response is json', function () {",
                   "  pm.response.to.be.withBody;",
                   "  pm.expect(function () { pm.response.json(); }).not.to.throw();",
-                  "});",
-                  "pm.test('only photos for the requested POI', function () {",
-                  "  var poiId = Number(pm.collectionVariables.get('poiId'));",
-                  "  var photos = pm.response.json().data;",
-                  "  pm.expect(photos).to.be.an('array');",
-                  "  pm.expect(photos.every(function (photo) { return photo.poi_id === poiId; })).to.be.true;",
                   "});"
                 ],
                 "type": "text/javascript"

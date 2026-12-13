@@ -146,6 +146,18 @@ export interface PoiDetail extends Poi {
   story: Story | null
 }
 
+// POST /pois/{id}/report
+export type PoiReportReason = 'wrong_location' | 'wrong_information' | 'duplicate' | 'other'
+
+export type PoiReportRequest =
+  | { reason: Exclude<PoiReportReason, 'other'>; description?: string | null }
+  | { reason: 'other'; description: string }
+
+export interface PoiReportResponse {
+  reported: true
+  poi_id: number
+}
+
 // Editorial sheet of a POI (replaces the "Explorer" posts of the old blog)
 export interface Story {
   id: number
@@ -155,6 +167,7 @@ export interface Story {
   abstract: string | null          // plain text
   cover_image_url: string | null   // absolute URL
   cover_caption: string | null     // HTML
+  featured_image_url: string | null // image of cards and lists; the cover when not set
   tags: StoryTag[]                 // alphabetical
   blocks: StoryBlock[]             // body, in display order
   sources: StorySource[]

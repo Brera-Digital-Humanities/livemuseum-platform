@@ -124,6 +124,12 @@ class Plugin extends PluginBase
                         'icon'        => 'icon-flag',
                         'permissions' => ['quivi.poi.reports'],
                     ],
+                    'poireports' => [
+                        'label'       => 'Segnalazioni POI',
+                        'url'         => Backend::url('quivi/poi/poireports'),
+                        'icon'        => 'icon-flag',
+                        'permissions' => ['quivi.poi.reports'],
+                    ],
                 ],
             ],
         ];
