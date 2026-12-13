@@ -1493,6 +1493,12 @@
                   "    pm.expect(json.data).to.be.an('array');",
                   "    pm.expect(json.meta).to.include.keys('total', 'page', 'per_page', 'last_page', 'has_more');",
                   "  });",
+                  "  if (pm.request.url.query.get('sort') === 'top') {",
+                  "    pm.test('photos are sorted by the displayed active likes', function () {",
+                  "      var photos = pm.response.json().data;",
+                  "      pm.expect(photos.every(function (photo, i) { return i === 0 || photos[i - 1].likes_num >= photo.likes_num; })).to.be.true;",
+                  "    });",
+                  "  }",
                   "}"
                 ],
                 "type": "text/javascript"
@@ -1508,7 +1514,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/pois/{{poiId}}/pictures?sort=recent&page=1&per_page=100",
+              "raw": "{{baseUrl}}/api/v1/pois/{{poiId}}/pictures?sort=top&page=1&per_page=100",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1522,7 +1528,7 @@
               "query": [
                 {
                   "key": "sort",
-                  "value": "recent",
+                  "value": "top",
                   "description": "recent (default) | top"
                 },
                 {
@@ -1535,7 +1541,7 @@
                 }
               ]
             },
-            "description": "Use the numeric POI ID to match the detail. meta.total equals the POI's num_pictures. Without uploads, the gallery returns up to four distinct source or cover images. Decorative placeholders are excluded."
+            "description": "Use the numeric POI ID to match the detail. meta.total equals the POI's num_pictures. top sorts by the active likes displayed in likes_num. recent sorts uploads by date and keeps source order when the gallery contains only source or cover images. Up to four distinct source or cover images are returned in this case. Decorative placeholders are excluded."
           },
           "response": []
         }
@@ -2426,7 +2432,7 @@
           "response": []
         },
         {
-          "name": "List my pictures",
+          "name": "List my pictures for a POI",
           "event": [
             {
               "listen": "test",
@@ -2458,7 +2464,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/users/my/pictures",
+              "raw": "{{baseUrl}}/api/v1/users/my/pictures?poi_id={{poiId}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -2468,8 +2474,16 @@
                 "users",
                 "my",
                 "pictures"
+              ],
+              "query": [
+                {
+                  "key": "poi_id",
+                  "value": "{{poiId}}",
+                  "description": "Optional positive POI ID. With it, only the authenticated user's uploads for this POI are returned."
+                }
               ]
-            }
+            },
+            "description": "With poi_id, returns up to 50 photos uploaded by the authenticated user for that POI, newest first. An empty data array means the user has no uploads for that POI."
           },
           "response": []
         },
@@ -2534,6 +2548,12 @@
                   "pm.test('response is json', function () {",
                   "  pm.response.to.be.withBody;",
                   "  pm.expect(function () { pm.response.json(); }).not.to.throw();",
+                  "});",
+                  "pm.test('only photos for the requested POI', function () {",
+                  "  var poiId = Number(pm.collectionVariables.get('poiId'));",
+                  "  var photos = pm.response.json().data;",
+                  "  pm.expect(photos).to.be.an('array');",
+                  "  pm.expect(photos.every(function (photo) { return photo.poi_id === poiId; })).to.be.true;",
                   "});"
                 ],
                 "type": "text/javascript"

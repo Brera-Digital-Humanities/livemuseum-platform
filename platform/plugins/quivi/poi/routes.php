@@ -949,9 +949,52 @@ function lmEngagementDeactivate($table, array $where)
         ]);
 }
 
-function lmPictureLikesNum($pictureId, $base)
+function lmActivePictureLikesQuery()
 {
-    return (int) $base + lmEngagementCount('quivi_poi_picture_likes', ['picture_id' => (int) $pictureId]);
+    return Db::table('quivi_poi_picture_likes')->whereNull('deleted_at');
+}
+
+function lmPictureLikesNum($pictureId, $base = 0)
+{
+    $activeLikes = lmEngagementTableExists('quivi_poi_picture_likes')
+        ? lmActivePictureLikesQuery()->where('picture_id', (int) $pictureId)->count()
+        : 0;
+
+    return (int) $base + $activeLikes;
+}
+
+function lmPictureLikeUsers(int $pictureId): array
+{
+    $userIds = lmEngagementUserIds('quivi_poi_picture_likes', ['picture_id' => $pictureId]);
+    if (!$userIds) {
+        return [];
+    }
+
+    $users = \Winter\User\Models\User::query()
+        ->whereIn('id', $userIds)
+        ->where('is_guest', false)
+        ->with('avatar')
+        ->get(['id', 'username'])
+        ->keyBy('id');
+
+    $likers = [];
+    foreach (array_unique($userIds) as $userId) {
+        $user = $users->get($userId);
+        if (!$user) {
+            continue;
+        }
+
+        $username = trim((string) $user->username);
+        $avatar = $user->avatar;
+        $likers[] = [
+            'id' => $userId,
+            'username' => $username !== '' && !str_contains($username, '@') ? $username : 'utente-' . $userId,
+            'avatar' => $avatar && $avatar->isPublic() ? lmPictureSystemFileUrl($avatar) : null,
+            'badges' => [],
+        ];
+    }
+
+    return $likers;
 }
 
 function lmPictureBookmarksNum($pictureId, $base)
@@ -1175,15 +1218,21 @@ function lmStoredPicturesForPoi($poiId, int $limit)
         ->get();
 }
 
-function lmStoredPicturesForUser($userId, $limit = 50)
+function lmStoredPicturesForUser($userId, ?int $poiId = null, int $limit = 50)
 {
     if (!lmPictureTableExists()) {
         return [];
     }
 
-    return Db::table('quivi_poi_pictures')
+    $query = Db::table('quivi_poi_pictures')
         ->where('user_id', (int) $userId)
-        ->whereNull('deleted_at')
+        ->whereNull('deleted_at');
+
+    if ($poiId !== null) {
+        $query->where('poi_id', $poiId);
+    }
+
+    return $query
         ->orderBy('created_at', 'desc')
         ->orderBy('id', 'desc')
         ->limit($limit)
@@ -1213,7 +1262,7 @@ function lmPictureResponse($row, $includePoi = false, $includeRelated = true, $p
         'exif_lat' => $row->exif_lat !== null ? (float) $row->exif_lat : null,
         'exif_lng' => $row->exif_lng !== null ? (float) $row->exif_lng : null,
         'created_at' => $row->created_at ? date('c', strtotime($row->created_at)) : null,
-        'likes_num' => lmPictureLikesNum($row->id, lmPoiMetric($row->id, 12, 120)),
+        'likes_num' => (int) ($row->active_likes_count ?? lmPictureLikesNum($row->id)),
         'bookmarks_num' => lmPictureBookmarksNum($row->id, lmPoiMetric($row->id, 3, 40)),
         'comments_num' => lmPoiMetric($row->id, 1, 18),
     ];
@@ -1223,13 +1272,7 @@ function lmPictureResponse($row, $includePoi = false, $includeRelated = true, $p
     }
 
     if ($includeRelated) {
-        $picture['likes'] = [
-            'users' => lmEngagementUsers(
-                'quivi_poi_picture_likes',
-                ['picture_id' => (int) $row->id],
-                [lmMockUser(1), lmMockUser(2)]
-            ),
-        ];
+        $picture['likes'] = ['users' => lmPictureLikeUsers((int) $row->id)];
         $picture['comments'] = ['comments' => lmMockComments()];
         $picture['bookmarks'] = [
             'users' => lmEngagementUsers(
@@ -1267,9 +1310,13 @@ function lmPictureResponses($rows, $includePoi = false, $includeRelated = true)
     return $pictures;
 }
 
-function lmUserPictures($userId)
+function lmUserPictures($userId, ?int $poiId = null)
 {
-    $storedPictures = lmPictureResponses(lmStoredPicturesForUser($userId), false, true);
+    $storedPictures = lmPictureResponses(lmStoredPicturesForUser($userId, $poiId), false, true);
+    if ($poiId !== null) {
+        return $storedPictures;
+    }
+
     $mockPictures = array_values(array_filter(lmMockPictures(), function ($picture) use ($userId) {
         return (int) $picture['user']['id'] === (int) $userId;
     }));
@@ -1583,14 +1630,10 @@ function lmPoiFallbackPictures(int $poiId, array $images, bool $compact = false)
             'caption' => null,
             'exif_lat' => null,
             'exif_lng' => null,
-            'likes_num' => lmPictureLikesNum($id, lmPoiMetric($id, 12, 120)),
+            'likes_num' => lmPictureLikesNum($id),
             'bookmarks_num' => lmPictureBookmarksNum($id, lmPoiMetric($id, 3, 40)),
             'comments_num' => lmPoiMetric($id, 1, 18),
-            'likes' => [
-                'users' => $compact
-                    ? []
-                    : lmEngagementUsers('quivi_poi_picture_likes', ['picture_id' => $id], [lmMockUser(1), lmMockUser(2)]),
-            ],
+            'likes' => ['users' => $compact ? [] : lmPictureLikeUsers($id)],
             'comments' => ['comments' => $compact ? [] : lmMockComments()],
             'bookmarks' => [
                 'users' => $compact
@@ -1962,10 +2005,10 @@ function lmFindPoiRow($identifier)
     return $query->first();
 }
 
-function lmMockPoi($identifier)
+function lmMockPoi($identifier, array $options = [])
 {
     $row = lmFindPoiRow($identifier);
-    return $row ? lmPoiResponse($row, ['related' => 'full']) : null;
+    return $row ? lmPoiResponse($row, $options) : null;
 }
 
 function lmSearchPoisQuery($query, Request $request = null)
@@ -2077,7 +2120,7 @@ function lmMockPicture($id)
 
     if ((int) $id > 10) {
         $poiId = intdiv(((int) $id) - 1, 10);
-        $poi = $poiId > 0 ? lmMockPoi($poiId) : null;
+        $poi = $poiId > 0 ? lmMockPoi($poiId, ['pictures_limit' => LM_POI_DETAIL_PICTURES_LIMIT]) : null;
 
         if ($poi && !empty($poi['pictures'])) {
             foreach ($poi['pictures'] as $picture) {
@@ -2132,7 +2175,7 @@ function lmPictureLikePayload($pictureId, $liked)
         'success' => true,
         'picture_id' => (int) $pictureId,
         'liked' => (bool) $liked,
-        'likes_num' => $picture ? (int) $picture['likes_num'] : lmPictureLikesNum($pictureId, 0),
+        'likes_num' => $picture ? (int) $picture['likes_num'] : lmPictureLikesNum($pictureId),
     ];
 }
 
@@ -2793,23 +2836,36 @@ Route::group(['prefix' => 'api/v1/pois'], function () {
         ['page' => $page, 'perPage' => $perPage, 'offset' => $offset] = lmPageParams($request);
 
         $total = (int) $poi->stored_pictures_count;
+        $sortByLikes = $request->input('sort') === 'top';
 
         if ($total > 0) {
             $q = Db::table('quivi_poi_pictures')
+                ->select('quivi_poi_pictures.*')
                 ->where('poi_id', $poiId)
                 ->whereNull('deleted_at');
 
-            if ($request->input('sort') === 'top') {
-                $q->orderByRaw('(SELECT COUNT(*) FROM quivi_poi_picture_likes WHERE picture_id = quivi_poi_pictures.id) DESC');
-            } else {
-                $q->orderBy('created_at', 'desc')->orderBy('id', 'desc');
+            if ($sortByLikes && lmEngagementTableExists('quivi_poi_picture_likes')) {
+                $q->selectSub(
+                    lmActivePictureLikesQuery()
+                        ->selectRaw('COUNT(*)')
+                        ->whereColumn('picture_id', 'quivi_poi_pictures.id'),
+                    'active_likes_count'
+                )->orderByDesc('active_likes_count');
             }
 
-            $items = lmPictureResponses($q->limit($perPage)->offset($offset)->get(), false, true);
+            $rows = $q->orderByDesc('created_at')->orderByDesc('id')->limit($perPage)->offset($offset)->get();
+            $items = lmPictureResponses($rows, false, true);
         } else {
             $images = lmPoiGalleryFallbackUrls($poi, lmPoiImageUrl($poi));
-            $total = count($images);
-            $items = array_slice(lmPoiFallbackPictures($poiId, $images), $offset, $perPage);
+            $sourcePictures = lmPoiFallbackPictures($poiId, $images);
+            if ($sortByLikes) {
+                usort($sourcePictures, function ($left, $right) {
+                    return ($right['likes_num'] <=> $left['likes_num']) ?: ($left['id'] <=> $right['id']);
+                });
+            }
+
+            $total = count($sourcePictures);
+            $items = array_slice($sourcePictures, $offset, $perPage);
         }
 
         return Response::json([
@@ -3259,8 +3315,17 @@ Route::group(['prefix' => 'api/v1/users'], function () {
         });
 
         Route::get('my/pictures', function (Request $request) {
+            $validator = Validator::make($request->all(), [
+                'poi_id' => 'sometimes|required|integer|min:1',
+            ]);
+            if ($validator->fails()) {
+                return Response::json(['errors' => $validator->errors()], 422);
+            }
+
             $userId = (int) $request->attributes->get('api_user')->id;
-            return Response::json(['data' => lmUserPictures($userId)]);
+            $poiId = $request->filled('poi_id') ? (int) $request->input('poi_id') : null;
+
+            return Response::json(['data' => lmUserPictures($userId, $poiId)]);
         });
 
         Route::get('my/bookmarks', function (Request $request) {

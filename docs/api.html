@@ -761,11 +761,12 @@ curl "http://localhost:8091/api/v1/pois/search?region=Sicilia&per_page=5"</code>
             <table>
                 <thead><tr><th>Parametro query</th><th>Obbligo</th><th>Note</th></tr></thead>
                 <tbody>
-                    <tr><td><code>sort</code></td><td>No</td><td><code>recent</code> (default) ordina per data; <code>top</code> ordina per like.</td></tr>
+                    <tr><td><code>sort</code></td><td>No</td><td><code>recent</code> (default) ordina le foto caricate dalla più recente. <code>top</code> ordina per <code>likes_num</code>, il numero di like attivi. A parità di like, hanno precedenza le foto caricate più di recente.</td></tr>
                     <tr><td><code>page</code></td><td>No</td><td>Numero di pagina (default 1).</td></tr>
                     <tr><td><code>per_page</code> / <code>limit</code></td><td>No</td><td>Elementi per pagina. Default 100, max 100.</td></tr>
                 </tbody>
             </table>
+            <p>Per le immagini di fonte, <code>recent</code> usa l'ordine del catalogo, perché la data di caricamento effettiva non è disponibile. <code>top</code> usa i like attivi e mantiene l'ordine del catalogo a parità di like.</p>
             <pre><code>curl "http://localhost:8091/api/v1/pois/cappella-di-santa-teresa/pictures?sort=top&page=1&per_page=20" \
   -H "Accept: application/json"</code></pre>
             <pre><code>{
@@ -934,7 +935,9 @@ const { logged } = await fetch('/api/v1/users/check', {
             <p>Foto caricate dall'utente.</p>
 
             <h3><span class="method get">GET</span> <span class="path">/api/v1/users/my/pictures</span> <span class="badge auth">Auth</span></h3>
-            <p>Foto dell'utente autenticato.</p>
+            <p>Foto dell'utente autenticato. Con <code>poi_id</code> (intero positivo) restituisce in <code>data</code> fino a 50 foto effettivamente caricate dall'utente per quel luogo, dalla più recente. Se l'utente non ha foto per il luogo, <code>data</code> è vuoto. Un valore non valido restituisce <code>422</code>.</p>
+            <pre><code>curl "{{baseUrl}}/api/v1/users/my/pictures?poi_id=96520" \
+  -H "Authorization: Bearer $TOKEN"</code></pre>
 
             <h3><span class="method get">GET</span> <span class="path">/api/v1/users/my/bookmarks</span> <span class="badge auth">Auth</span></h3>
             <p>Bookmark dell'utente autenticato, divisi in <code>pois</code>, <code>pictures</code>, <code>itineraries</code> e <code>folders</code>.</p>
