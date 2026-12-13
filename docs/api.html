@@ -210,6 +210,12 @@
 
     <main>
         <section>
+            <h2>Deploy e aggiornamento del database</h2>
+            <p>Dopo aver distribuito il codice della piattaforma, esegui <code>php artisan winter:up</code> dalla cartella <code>platform/</code> nell'ambiente di destinazione. Winter CMS applica le migrazioni dei plugin in sospeso nell'ordine definito nei rispettivi <code>updates/version.yaml</code>.</p>
+            <p>Le anteprime e i conteggi delle foto entrano in funzione con il codice distribuito. L'API calcola il totale dai dati della galleria già presenti nell'ambiente.</p>
+        </section>
+
+        <section>
             <h2>Formato</h2>
             <p>Le richieste possono essere inviate come form data oppure JSON. Le risposte sono JSON.</p>
             <table>
