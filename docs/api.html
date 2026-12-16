@@ -481,6 +481,7 @@ curl -s http://localhost:8091/api/v1/users/check
 
             <h3><span class="method get">GET</span> <span class="path">/api/v1/pois/list?lat=45.4642&amp;lng=9.1900</span></h3>
             <p>Restituisce POI reali vicini alle coordinate inviate, ordinati per distanza. Accetta anche <code>bbox</code> come alternativa a <code>lat/lng</code> per query viewport. Il default e 100 risultati; <code>limit</code> accetta valori da 1 a 500.</p>
+            <p><code>distance</code> è la distanza in metri dalle coordinate inviate o, con <code>bbox</code>, dal centro del riquadro. I risultati sono in forma compatta, come in <code>/pois/search</code>: tutti i dati del POI e i contatori, al massimo la copertina in <code>pictures</code> e <code>last_picture</code>, e <code>likes.users</code>, <code>comments.comments</code> e <code>bookmarks.users</code> sempre vuoti (si leggono dal dettaglio <code>/api/v1/pois/{id|slug}/view</code>).</p>
             <table>
                 <thead><tr><th>Parametro query</th><th>Obbligo</th><th>Note</th></tr></thead>
                 <tbody>
@@ -626,6 +627,7 @@ curl "http://localhost:8091/api/v1/pois/all" \
 
             <h3><span class="method get">GET</span> <span class="path">/api/v1/pois/search?q=Amiternum</span></h3>
             <p>Ricerca full-text su titolo, categoria, città, provincia, regione e indirizzo. Ogni termine significativo è obbligatorio e può corrispondere a un prefisso, anche in campi diversi. Articoli, preposizioni e congiunzioni comuni come <code>di</code>, <code>della</code> ed <code>e</code> vengono ignorati. Per esempio, <code>cattedrale di parma</code> cerca sia <code>cattedrale</code> sia <code>parma</code>. Senza <code>q</code> l'endpoint restituisce la lista filtrata per titolo.</p>
+            <p>I risultati sono in forma compatta, con tutti i dati del POI e i contatori (<code>num_pictures</code>, <code>num_likes</code>, <code>num_comments</code>, <code>num_bookmarks</code>). <code>pictures</code> e <code>last_picture</code> contengono al massimo la copertina, mentre <code>likes.users</code>, <code>comments.comments</code> e <code>bookmarks.users</code> sono sempre vuoti: si leggono dal dettaglio <code>/api/v1/pois/{id|slug}/view</code>. Con <code>q</code> e un filtro insieme, <code>meta.total</code> può restare invariato fino a 10 minuti dopo una modifica ai POI.</p>
             <table>
                 <thead><tr><th>Parametro query</th><th>Obbligo</th><th>Note</th></tr></thead>
                 <tbody>
@@ -686,7 +688,7 @@ curl "http://localhost:8091/api/v1/pois/search?region=Sicilia&per_page=5"</code>
 
             <h3><span class="method get">GET</span> <span class="path">/api/v1/pois/{id|slug}/view</span></h3>
             <p>Dettaglio POI richiamabile con id numerico, ad esempio <code>1</code>, oppure slug, ad esempio <code>amiternum</code>. Include i campi stile <code>culturalSites</code>, <code>pictures</code>, contatori, <code>days_open</code>, <code>hours_open</code>, <code>tickets_info</code>, <code>booking_info</code>, i dati del luogo descritti sopra e la scheda editoriale <code>story</code>.</p>
-            <p><code>num_pictures</code> è il totale della galleria anche nelle liste e nelle card. <code>pictures</code> nel dettaglio contiene fino a quattro foto disponibili. Se la galleria è vuota, <code>pictures</code> vale <code>[]</code> e <code>last_picture</code> vale <code>null</code>.</p>
+            <p><code>num_pictures</code> è il totale della galleria anche nelle liste e nelle card. <code>pictures</code> nel dettaglio contiene le prime 10 foto: se <code>num_pictures</code> è maggiore, le altre si caricano da <code>/api/v1/pois/{id|slug}/pictures</code>. Se la galleria è vuota, <code>pictures</code> vale <code>[]</code> e <code>last_picture</code> vale <code>null</code>.</p>
             <p><code>story</code> è presente <strong>solo nel dettaglio</strong> (non nelle liste) e vale <code>null</code> se il POI non ha una scheda editoriale o se la scheda non è pubblicata. Ogni POI ha al massimo una scheda. Le schede sostituiscono gli articoli "Explorer" del vecchio blog.</p>
             <p><code>story_updated_at</code> (ISO 8601 o <code>null</code>) è invece presente in <strong>ogni oggetto POI</strong>, anche nelle liste e nella ricerca. Indica l'ultima modifica della scheda visibile nell'API: pubblicazione, modifica di una scheda pubblicata (compresi i suoi tag, anche quando un tag viene rinominato o eliminato), ritiro in bozza, eliminazione, spostamento su un altro POI (cambia su entrambi). Le modifiche alle bozze non lo cambiano. Serve al client per capire, anche da una lista, se ricaricare il dettaglio: se è più recente della copia in cache, la scheda è cambiata. Vale <code>null</code> se il POI non ha mai avuto una scheda pubblicata; dopo un ritiro o un'eliminazione resta valorizzato mentre <code>story</code> torna <code>null</code>.</p>
             <table>
@@ -763,7 +765,7 @@ curl "http://localhost:8091/api/v1/pois/search?region=Sicilia&per_page=5"</code>
 }</code></pre>
 
             <h3><span class="method get">GET</span> <span class="path">/api/v1/pois/{id|slug}/pictures</span></h3>
-            <p>Lista paginata delle foto caricate su un POI, con contatori <code>likes_num</code>, <code>comments_num</code>, <code>bookmarks_num</code> e dati EXIF. Per un POI senza foto caricate, la galleria usa fino a quattro immagini della fonte o della copertina, senza duplicati. I segnaposto grafici sono esclusi. <code>meta.total</code> corrisponde a <code>num_pictures</code> per lo stesso ID.</p>
+            <p>Tutte le foto di un POI, paginate, con contatori <code>likes_num</code>, <code>comments_num</code>, <code>bookmarks_num</code> e dati EXIF. Per un POI senza foto caricate, la galleria usa la copertina e tutte le immagini della fonte, senza doppioni: l'immagine della fonte da cui è stata copiata la copertina non viene ripetuta. I segnaposto grafici sono esclusi. <code>meta.total</code> corrisponde a <code>num_pictures</code> per lo stesso ID.</p>
             <table>
                 <thead><tr><th>Parametro query</th><th>Obbligo</th><th>Note</th></tr></thead>
                 <tbody>
@@ -773,11 +775,13 @@ curl "http://localhost:8091/api/v1/pois/search?region=Sicilia&per_page=5"</code>
                 </tbody>
             </table>
             <p>Per le immagini di fonte, <code>recent</code> usa l'ordine del catalogo, perché la data di caricamento effettiva non è disponibile. <code>top</code> usa i like attivi e mantiene l'ordine del catalogo a parità di like.</p>
-            <pre><code>curl "http://localhost:8091/api/v1/pois/cappella-di-santa-teresa/pictures?sort=top&page=1&per_page=20" \
+            <p>Le foto e l'ordine <code>recent</code> sono gli stessi di <code>pictures</code> nel dettaglio. Per continuare dall'anteprima usa <code>per_page=10</code> e parti da <code>page=2</code>, poi carica le pagine successive finché <code>meta.has_more</code> è <code>true</code>. Una pagina oltre l'ultima restituisce <code>data: []</code>. Tratta <code>id</code> come un valore opaco: all'interno della galleria non è progressivo e può saltare dei numeri.</p>
+            <p>Errori: <code>404</code> se il POI non esiste, <code>422</code> se un parametro non è valido (ad esempio <code>per_page</code> oltre 100).</p>
+            <pre><code>curl "http://localhost:8091/api/v1/pois/55875/pictures?page=2&per_page=10" \
   -H "Accept: application/json"</code></pre>
             <pre><code>{
-  "data": [{ "id": 1, "picture": "https://...", "likes_num": 42, "..." : "..." }],
-  "meta": { "total": 328, "page": 1, "per_page": 20, "last_page": 17, "has_more": true }
+  "data": [{ "id": 1055875012, "poi_id": 55875, "picture": "https://...", "likes_num": 0, "..." : "..." }],
+  "meta": { "total": 15, "page": 2, "per_page": 10, "last_page": 2, "has_more": false }
 }</code></pre>
 
             <h3><span class="method post">POST</span> <span class="path">/api/v1/pois/{id|slug}/bookmark</span> <span class="badge auth">Auth</span></h3>

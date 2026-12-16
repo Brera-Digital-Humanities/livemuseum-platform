@@ -13,7 +13,10 @@ use Quivi\Profile\Classes\JwtMiddleware;
 use Winter\User\Models\Settings as UserSettings;
 use Winter\User\Models\User as UserModel;
 
-const LM_POI_DETAIL_PICTURES_LIMIT = 4;
+// Photos in the POI detail; the whole gallery is in pois/{identifier}/pictures
+const LM_POI_DETAIL_PICTURES_LIMIT = 10;
+// Ids of the source images after the tenth of a POI (see lmPoiFallbackPictureId)
+const LM_POI_EXTRA_PICTURE_ID_BASE = 1000000000;
 
 function lmMockBadges()
 {
@@ -960,11 +963,80 @@ function lmActivePictureLikesQuery()
 
 function lmPictureLikesNum($pictureId, $base = 0)
 {
-    $activeLikes = lmEngagementTableExists('quivi_poi_picture_likes')
-        ? lmActivePictureLikesQuery()->where('picture_id', (int) $pictureId)->count()
-        : 0;
+    $activeLikes = lmListCounter('picture_likes', (int) $pictureId);
+
+    if ($activeLikes === null) {
+        $activeLikes = lmEngagementTableExists('quivi_poi_picture_likes')
+            ? lmActivePictureLikesQuery()->where('picture_id', (int) $pictureId)->count()
+            : 0;
+    }
 
     return (int) $base + $activeLikes;
+}
+
+/**
+ * Likes and bookmarks counters of the list being built by lmPoiResponses, read with
+ * three queries instead of three per POI. They are cleared when the list is ready.
+ *
+ * @param array|null $counters counter name => [id => count], to replace the current ones
+ */
+function lmListCounters(?array $counters = null): array
+{
+    static $current = [];
+
+    if ($counters !== null) {
+        $current = $counters;
+    }
+
+    return $current;
+}
+
+/**
+ * Counter loaded for the current list, or null when it must be read from the DB.
+ */
+function lmListCounter(string $name, int $id): ?int
+{
+    return lmListCounters()[$name][$id] ?? null;
+}
+
+function lmLoadListCounters($rows): void
+{
+    $poiIds = [];
+    $pictureIds = [];
+
+    foreach ($rows as $row) {
+        $poiIds[] = (int) $row->id;
+        // The first source images, the only ones shown in a list
+        foreach ([0, 1, 2] as $index) {
+            $pictureIds[] = lmPoiFallbackPictureId((int) $row->id, $index);
+        }
+    }
+
+    $count = function (string $table, string $column, array $ids, array $where = []) {
+        $counts = array_fill_keys($ids, 0);
+
+        if ($ids && lmEngagementTableExists($table)) {
+            $found = Db::table($table)
+                ->where($where)
+                ->whereIn($column, $ids)
+                ->whereNull('deleted_at')
+                ->groupBy($column)
+                ->selectRaw($column . ' AS id, COUNT(*) AS n')
+                ->pluck('n', 'id');
+
+            foreach ($found as $id => $n) {
+                $counts[(int) $id] = (int) $n;
+            }
+        }
+
+        return $counts;
+    };
+
+    lmListCounters([
+        'picture_likes' => $count('quivi_poi_picture_likes', 'picture_id', $pictureIds),
+        'picture_bookmarks' => $count('quivi_poi_bookmarks', 'target_id', $pictureIds, ['target_type' => 'picture']),
+        'poi_bookmarks' => $count('quivi_poi_bookmarks', 'target_id', $poiIds, ['target_type' => 'poi']),
+    ]);
 }
 
 function lmPictureLikeUsers(int $pictureId): array
@@ -1003,18 +1075,18 @@ function lmPictureLikeUsers(int $pictureId): array
 
 function lmPictureBookmarksNum($pictureId, $base)
 {
-    return (int) $base + lmEngagementCount('quivi_poi_bookmarks', [
+    return (int) $base + (lmListCounter('picture_bookmarks', (int) $pictureId) ?? lmEngagementCount('quivi_poi_bookmarks', [
         'target_type' => 'picture',
         'target_id' => (int) $pictureId,
-    ]);
+    ]));
 }
 
 function lmPoiBookmarksNum($poiId, $base)
 {
-    return (int) $base + lmEngagementCount('quivi_poi_bookmarks', [
+    return (int) $base + (lmListCounter('poi_bookmarks', (int) $poiId) ?? lmEngagementCount('quivi_poi_bookmarks', [
         'target_type' => 'poi',
         'target_id' => (int) $poiId,
-    ]);
+    ]));
 }
 
 function lmCommentTableExists()
@@ -1580,8 +1652,13 @@ function lmPoiRawImages(array $rawData)
         }
     }
 
+    // BeWeB lists the same photos twice: immagini_iiif only repeats immagini in
+    // another format, so it is used only when immagini is missing.
     foreach (['immagini', 'immagini_iiif'] as $field) {
         if (empty($rawData[$field]) || !is_array($rawData[$field])) {
+            continue;
+        }
+        if ($field === 'immagini_iiif' && !empty($rawData['immagini'])) {
             continue;
         }
 
@@ -1605,6 +1682,11 @@ function lmPoiRawImages(array $rawData)
     return array_values(array_unique(array_filter($images)));
 }
 
+/**
+ * All the source images of a POI, cover first: its gallery when it has no uploads.
+ * The keys are the positions in the gallery, which give the picture ids
+ * (lmPoiFallbackPictureId): they can have gaps, keep them when slicing.
+ */
 function lmPoiGalleryFallbackUrls($row, string $imageUrl): array
 {
     $rawData = lmPoiJsonDecode($row->gallery_image_data ?? null) ?: [];
@@ -1613,15 +1695,58 @@ function lmPoiGalleryFallbackUrls($row, string $imageUrl): array
         array_unshift($images, $imageUrl);
     }
 
-    return array_slice(array_values(array_unique($images)), 0, LM_POI_DETAIL_PICTURES_LIMIT);
+    $images = array_values(array_unique($images));
+
+    // The attached cover is the copy that the POI sync downloaded from image_url
+    // (console/Sync.php is the only code that attaches it), so the source image is
+    // the same photo. It is removed without shifting the following positions.
+    if (!empty($row->attached_image_id) && ($copied = lmPoiText($row->image_url ?? null))) {
+        foreach (array_keys($images, $copied, true) as $index) {
+            if ($index > 0) {
+                unset($images[$index]);
+            }
+        }
+    }
+
+    return $images;
 }
 
+/**
+ * Source images have no row in the DB: their id is computed from the POI and the
+ * position in its gallery. The first ten use poi_id * 10 + position; the next ones
+ * would overlap the ids of the following POI, so they have a range of their own.
+ * Likes and bookmarks are stored with these ids: do not change them.
+ */
+function lmPoiFallbackPictureId(int $poiId, int $index): int
+{
+    return $index < 10
+        ? ($poiId * 10) + $index + 1
+        : LM_POI_EXTRA_PICTURE_ID_BASE + ($poiId * 1000) + $index + 1;
+}
+
+/**
+ * Inverse of lmPoiFallbackPictureId.
+ *
+ * @return array [POI id, position in the gallery from 0]
+ */
+function lmPoiFallbackPicturePosition(int $pictureId): array
+{
+    $extra = $pictureId > LM_POI_EXTRA_PICTURE_ID_BASE;
+    $number = $pictureId - 1 - ($extra ? LM_POI_EXTRA_PICTURE_ID_BASE : 0);
+    $size = $extra ? 1000 : 10;
+
+    return [intdiv($number, $size), $number % $size];
+}
+
+/**
+ * @param array $images position in the gallery (from 0) => URL
+ */
 function lmPoiFallbackPictures(int $poiId, array $images, bool $compact = false): array
 {
     $pictures = [];
 
     foreach ($images as $index => $image) {
-        $id = ($poiId * 10) + $index + 1;
+        $id = lmPoiFallbackPictureId($poiId, $index);
 
         $pictures[] = [
             'id' => $id,
@@ -1715,7 +1840,7 @@ function lmPoiResponse($row, array $options = [])
         $pictureLimit = $compact ? 1 : ($options['pictures_limit'] ?? 2);
         $pictures = !$compact && $storedPictures > 0
             ? lmPictureResponses(lmStoredPicturesForPoi($poi['id'], $pictureLimit), false, true)
-            : lmPoiFallbackPictures($poi['id'], array_slice($fallbackUrls, 0, $pictureLimit), $compact);
+            : lmPoiFallbackPictures($poi['id'], array_slice($fallbackUrls, 0, $pictureLimit, true), $compact);
         $poi['last_picture'] = $pictures[0] ?? null;
         $poi['pictures'] = $pictures;
         $poi['likes'] = ['users' => $compact ? [] : [lmMockUser(1), lmMockUser(2), lmMockUser(4)]];
@@ -1809,11 +1934,31 @@ function lmPoiResponses($rows, array $options = [])
 {
     $pois = [];
 
-    foreach ($rows as $row) {
-        $pois[] = lmPoiResponse($row, $options);
+    lmLoadListCounters($rows);
+
+    try {
+        foreach ($rows as $row) {
+            $pois[] = lmPoiResponse($row, $options);
+        }
+    } finally {
+        lmListCounters([]);
     }
 
     return $pois;
+}
+
+/**
+ * Rows of lmPoiBaseQuery for the given ids, in the same order.
+ */
+function lmPoiRowsByIds(array $ids): array
+{
+    if (!$ids) {
+        return [];
+    }
+
+    $rows = lmPoiBaseQuery()->whereIn('id', $ids)->get()->keyBy('id');
+
+    return array_values(array_filter(array_map(fn($id) => $rows->get($id), $ids)));
 }
 
 function lmMockPois()
@@ -1983,24 +2128,61 @@ function lmBboxPoisQuery(array $bbox, Request $request = null)
     return $q;
 }
 
-function lmNearbyPois($lat, $lng, $limit = 100, Request $request = null)
+/**
+ * POIs closest to a point, optionally inside a bbox, in order of distance.
+ *
+ * The distance of every POI is computed from the (lat, lng) index, and each filter is
+ * answered by its own index: the rows (about 5 KB each, with raw_data) are read only for
+ * the POIs returned. The hints are needed: left alone, MySQL reads the whole table, or
+ * checks the filters on the rows one POI at a time.
+ */
+function lmNearestPois(float $lat, float $lng, int $limit, Request $request, ?array $bbox = null): array
 {
-    $lat = (float) $lat;
-    $lng = (float) $lng;
-    $distanceSql = 'ROUND(6371000 * ACOS(LEAST(1, GREATEST(-1, COS(RADIANS(' . $lat . ')) * COS(RADIANS(lat)) * COS(RADIANS(lng) - RADIANS(' . $lng . ')) + SIN(RADIANS(' . $lat . ')) * SIN(RADIANS(lat)))))) AS distance';
-
-    $q = lmPoiBaseQuery()
-        ->addSelect(Db::raw($distanceSql))
+    $query = Db::table(Db::raw('quivi_poi_pois FORCE INDEX (quivi_poi_pois_lat_lng_index)'))
+        ->select('id')
+        ->selectRaw(
+            'ROUND(6371000 * ACOS(LEAST(1, GREATEST(-1, COS(RADIANS(' . $lat . ')) * COS(RADIANS(lat))'
+            . ' * COS(RADIANS(lng) - RADIANS(' . $lng . ')) + SIN(RADIANS(' . $lat . ')) * SIN(RADIANS(lat)))))) AS distance'
+        )
         ->whereNotNull('lat')
         ->whereNotNull('lng')
+        ->whereNotIn('id', Db::table(Db::raw('quivi_poi_pois FORCE INDEX (quivi_poi_pois_deleted_at_index)'))
+            ->select('id')
+            ->whereNotNull('deleted_at'))
         ->orderBy('distance')
+        ->orderBy('id')
         ->limit($limit);
 
-    if ($request) {
-        lmApplyPoiFilters($q, $request);
+    if ($bbox) {
+        $query
+            ->whereBetween('lat', [$bbox['south'], $bbox['north']])
+            ->whereBetween('lng', [$bbox['west'], $bbox['east']]);
     }
 
-    return lmPoiResponses($q->get(), ['related' => 'full']);
+    $filters = [
+        ['category'], ['schedaType', 'scheda_type'], ['withStory'], ['type'],
+        ['services'], ['city'], ['province'], ['region'],
+    ];
+
+    foreach ($filters as $params) {
+        $matching = lmApplyPoiFilters(
+            Db::table('quivi_poi_pois')->selectRaw('/*+ NO_SEMIJOIN() SUBQUERY(MATERIALIZATION) */ id'),
+            new Request($request->only($params))
+        );
+
+        if ($matching->wheres) {
+            $query->whereIn('id', $matching);
+        }
+    }
+
+    $distances = $query->pluck('distance', 'id')->all();
+    $rows = lmPoiRowsByIds(array_keys($distances));
+
+    foreach ($rows as $row) {
+        $row->distance = $distances[$row->id];
+    }
+
+    return lmPoiResponses($rows, ['related' => 'compact']);
 }
 
 function lmFindPoiRow($identifier)
@@ -2044,50 +2226,104 @@ function lmPoiSearchTerms(string $term): array
     return array_values(array_unique(array_diff($matches[0] ?? [], $stopWords)));
 }
 
-function lmSearchPoisQuery($query, Request $request = null)
+/**
+ * One page of the POI search: only the ids, so that the rows (about 5 KB each, with
+ * raw_data) are read for the POIs of the page and not for every match. A generic word
+ * such as "chiesa" matches 93,000 POIs out of 156,000.
+ *
+ * @return array [ids of the page in order of relevance, total of the matches]
+ */
+function lmSearchPoiIds(string $search, Request $request, int $limit, int $offset): array
 {
-    $terms = lmPoiSearchTerms(trim((string) $query));
-    $q    = lmPoiBaseQuery();
+    $pois = lmApplyPoiFilters(Db::table('quivi_poi_pois')->whereNull('deleted_at'), $request);
+    $hasFilters = count($pois->wheres) > 1;
+    $terms = lmPoiSearchTerms($search);
 
-    if (!$terms) {
-        $q->whereRaw('0 = 1');
-    } elseif (count($terms) === 1 && mb_strlen($terms[0], 'UTF-8') < 3) {
-        $q->where('title', 'like', $terms[0] . '%')->orderBy('title');
-    } else {
-        $boolean = implode(' ', array_map(fn($word) => '+' . $word . '*', $terms));
-        $match = 'MATCH(title, city, province, region, category_app, fulladdress) AGAINST(? IN BOOLEAN MODE)';
-        $q->whereRaw($match, [$boolean])->orderByRaw($match . ' DESC', [$boolean]);
+    if ($search !== '' && !$terms) {
+        return [[], 0];
     }
 
-    if ($request) {
-        lmApplyPoiFilters($q, $request);
+    // No text, or a single word too short for the FULLTEXT index
+    if (!$terms || (count($terms) === 1 && mb_strlen($terms[0], 'UTF-8') < 3)) {
+        if ($terms) {
+            $pois->where('title', 'like', $terms[0] . '%');
+        }
+
+        return [
+            (clone $pois)->orderBy('title')->limit($limit)->offset($offset)->pluck('id')->all(),
+            (int) $pois->count(),
+        ];
     }
 
-    return $q;
+    // Not a binding: with "?" MySQL cannot tell that the MATCH of the WHERE and the one
+    // of the ORDER BY are the same, and reads every match instead of stopping at the
+    // limit. The terms only contain letters and digits (lmPoiSearchTerms).
+    $words = Db::getPdo()->quote(implode(' ', array_map(fn($word) => '+' . $word . '*', $terms)));
+    $match = 'MATCH(title, city, province, region, category_app, fulladdress) AGAINST(' . $words . ' IN BOOLEAN MODE)';
+
+    // Answered by the FULLTEXT index alone, as long as there are no other conditions
+    $matches = (int) Db::table('quivi_poi_pois')->whereRaw($match)->count();
+    $candidates = $hasFilters ? (int) (clone $pois)->count() : null;
+    // "chiesa" with category=Chiesa: the filter alone already gives the matches
+    $implied = $hasFilters && lmPoiFiltersContainTerms($request, $terms);
+
+    // Filters that leave fewer POIs than the words do: start from the filters. HAVING
+    // because MySQL always starts from the FULLTEXT index when MATCH is in the WHERE.
+    if ($hasFilters && $candidates < ($implied ? $matches / 10 : $matches)) {
+        $ids = $pois->select('id')
+            ->selectRaw($match . ' AS score')
+            ->having('score', '>', 0)
+            ->orderByDesc('score')
+            ->orderBy('id')
+            ->get()
+            ->pluck('id')
+            ->all();
+
+        return [array_slice($ids, $offset, $limit), count($ids)];
+    }
+
+    $pois->whereRaw($match);
+    $ids = (clone $pois)->orderByRaw($match . ' DESC')->limit($limit)->offset($offset)->pluck('id')->all();
+
+    if ($implied) {
+        return [$ids, $candidates];
+    }
+
+    if ($hasFilters) {
+        // Reads every match: the slowest case, worth keeping for a while
+        $key = 'lm_poi_search_count_' . md5($pois->toSql() . serialize($pois->getBindings()));
+
+        return [$ids, (int) Cache::remember($key, 600, fn() => $pois->count())];
+    }
+
+    // The index also counts the deleted POIs: few rows, checked one by one
+    $deleted = (int) Db::table('quivi_poi_pois')
+        ->whereNotNull('deleted_at')
+        ->selectRaw('SUM(' . $match . ' > 0) AS n')
+        ->value('n');
+
+    return [$ids, max(0, $matches - $deleted)];
 }
 
-function lmMockSearchPois($query, $limit = 100, $offset = 0, Request $request = null)
+/**
+ * Whether every search term starts a word of the filters on the columns of the
+ * FULLTEXT index: all the POIs left by those filters then match the search.
+ */
+function lmPoiFiltersContainTerms(Request $request, array $terms): bool
 {
-    if (trim((string) $query) === '') {
-        return [];
+    $words = lmPoiSearchTerms(implode(' ', array_filter(
+        $request->only(['category', 'city', 'province', 'region']),
+        'is_string'
+    )));
+
+    foreach ($terms as $term) {
+        $found = array_filter($words, fn($word) => mb_strlen($term, 'UTF-8') >= 3 && str_starts_with($word, $term));
+        if (!$found) {
+            return false;
+        }
     }
 
-    $rows = lmSearchPoisQuery($query, $request)
-        ->orderBy('title')
-        ->limit($limit)
-        ->offset($offset)
-        ->get();
-
-    return lmPoiResponses($rows, ['related' => 'full']);
-}
-
-function lmSearchPoisCount($query, Request $request = null)
-{
-    if (trim((string) $query) === '') {
-        return 0;
-    }
-
-    return (int) lmSearchPoisQuery($query, $request)->count();
+    return true;
 }
 
 function lmPoiCategories()
@@ -2147,18 +2383,20 @@ function lmMockPicture($id)
     }
 
     if ((int) $id > 10) {
-        $poiId = intdiv(((int) $id) - 1, 10);
-        $poi = $poiId > 0 ? lmMockPoi($poiId, ['pictures_limit' => LM_POI_DETAIL_PICTURES_LIMIT]) : null;
+        [$poiId, $index] = lmPoiFallbackPicturePosition((int) $id);
+        $row = $poiId > 0 ? lmFindPoiRow($poiId) : null;
 
-        if ($poi && !empty($poi['pictures'])) {
-            foreach ($poi['pictures'] as $picture) {
-                if ((int) $picture['id'] === (int) $id) {
-                    $picture['poi'] = $poi;
-                    unset($picture['poi_id']);
+        // With uploads, the gallery no longer shows the source images
+        $images = $row && !(int) $row->stored_pictures_count
+            ? lmPoiGalleryFallbackUrls($row, lmPoiImageUrl($row))
+            : [];
 
-                    return $picture;
-                }
-            }
+        if (isset($images[$index]) && lmPoiFallbackPictureId($poiId, $index) === (int) $id) {
+            $picture = lmPoiFallbackPictures($poiId, [$index => $images[$index]])[0];
+            $picture['poi'] = lmPoiResponse($row, ['pictures_limit' => LM_POI_DETAIL_PICTURES_LIMIT]);
+            unset($picture['poi_id']);
+
+            return $picture;
         }
     }
 
@@ -2462,24 +2700,18 @@ Route::group(['prefix' => 'api/v1/pois'], function () {
                 return Response::json(['error' => 'Invalid bbox. Expected: south,west,north,east'], 422);
             }
 
-            $limit = lmPoiLimit($request, 100, 500);
             $centerLat = ($bbox['south'] + $bbox['north']) / 2;
             $centerLng = ($bbox['west'] + $bbox['east']) / 2;
-            $distanceSql = 'ROUND(6371000 * ACOS(LEAST(1, GREATEST(-1, COS(RADIANS(' . $centerLat . ')) * COS(RADIANS(lat)) * COS(RADIANS(lng) - RADIANS(' . $centerLng . ')) + SIN(RADIANS(' . $centerLat . ')) * SIN(RADIANS(lat)))))) AS distance';
 
-            $rows = lmBboxPoisQuery($bbox, $request)
-                ->addSelect(Db::raw($distanceSql))
-                ->orderBy('distance')
-                ->limit($limit)
-                ->get();
-
-            return Response::json(['data' => lmPoiResponses($rows, ['related' => 'compact'])]);
+            return Response::json([
+                'data' => lmNearestPois($centerLat, $centerLng, lmPoiLimit($request), $request, $bbox),
+            ]);
         }
 
         $lng = $request->input('lng', $request->input('lon'));
 
         return Response::json([
-            'data' => lmNearbyPois($request->input('lat'), $lng, lmPoiLimit($request), $request),
+            'data' => lmNearestPois((float) $request->input('lat'), (float) $lng, lmPoiLimit($request), $request),
         ]);
     });
 
@@ -2689,35 +2921,19 @@ Route::group(['prefix' => 'api/v1/pois'], function () {
             return Response::json(['error' => 'Query too short. Minimum 2 characters.'], 422);
         }
 
-        if ($q !== '') {
-            $baseQuery = fn() => lmSearchPoisQuery($q, $request);
-            $total = (int) $baseQuery()->count();
-            $items = lmPoiResponses(
-                $baseQuery()->limit($perPage)->offset($offset)->get(),
-                ['related' => 'full']
-            );
-            $meta = [
-                'total'     => $total,
-                'page'      => $page,
-                'per_page'  => $perPage,
-                'last_page' => max(1, (int) ceil($total / $perPage)),
-                'has_more'  => ($offset + count($items)) < $total,
-            ];
-        } else {
-            $baseQuery = fn() => lmApplyPoiFilters(lmPoiBaseQuery(), $request);
-            $total = (int) $baseQuery()->count();
-            $items = lmPoiResponses(
-                $baseQuery()->orderBy('title')->limit($perPage)->offset($offset)->get(),
-                ['related' => 'full']
-            );
-            $meta = [
-                'total'     => $total,
-                'page'      => $page,
-                'per_page'  => $perPage,
-                'last_page' => max(1, (int) ceil($total / $perPage)),
-                'has_more'  => ($offset + count($items)) < $total,
-                'filters'   => lmPoiQueryMeta($baseQuery()),
-            ];
+        [$ids, $total] = lmSearchPoiIds($q, $request, $perPage, $offset);
+        // Compact: the cover and the counters, without the lists of users and comments
+        $items = lmPoiResponses(lmPoiRowsByIds($ids), ['related' => 'compact']);
+        $meta = [
+            'total'     => $total,
+            'page'      => $page,
+            'per_page'  => $perPage,
+            'last_page' => max(1, (int) ceil($total / $perPage)),
+            'has_more'  => ($offset + count($items)) < $total,
+        ];
+
+        if ($q === '') {
+            $meta['filters'] = lmPoiQueryMeta(lmApplyPoiFilters(lmPoiBaseQuery(), $request));
         }
 
         return Response::json(['data' => $items, 'meta' => $meta]);
@@ -2935,15 +3151,18 @@ Route::group(['prefix' => 'api/v1/pois'], function () {
             $items = lmPictureResponses($rows, false, true);
         } else {
             $images = lmPoiGalleryFallbackUrls($poi, lmPoiImageUrl($poi));
-            $sourcePictures = lmPoiFallbackPictures($poiId, $images);
+            $total = count($images);
+
             if ($sortByLikes) {
-                usort($sourcePictures, function ($left, $right) {
-                    return ($right['likes_num'] <=> $left['likes_num']) ?: ($left['id'] <=> $right['id']);
-                });
+                $likes = [];
+                foreach (array_keys($images) as $index) {
+                    $likes[$index] = lmPictureLikesNum(lmPoiFallbackPictureId($poiId, $index));
+                }
+                uksort($images, fn($left, $right) => ($likes[$right] <=> $likes[$left]) ?: ($left <=> $right));
             }
 
-            $total = count($sourcePictures);
-            $items = array_slice($sourcePictures, $offset, $perPage);
+            // Keys kept: the picture ids depend on the position in the gallery
+            $items = lmPoiFallbackPictures($poiId, array_slice($images, $offset, $perPage, true));
         }
 
         return Response::json([

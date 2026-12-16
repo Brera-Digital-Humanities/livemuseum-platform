@@ -100,7 +100,7 @@ export interface Poi {
   zipcode: string | null
   lat: number | null
   lng: number | null
-  distance: number | null   // metres, present on /pois/nearby
+  distance: number | null   // metres from lat/lng or from the bbox centre, only on /pois/list
   category: PoiCategory
   descr: string
   // Public URL of the synced POI attachment when available, otherwise source image URL/fallback.
@@ -133,7 +133,9 @@ export interface Poi {
   // Compare with a cached detail to know whether to reload /pois/{id}/view.
   story_updated_at: string | null
   last_picture: Picture | null
-  // Up to four available photos in the detail response. Empty for an empty gallery.
+  // First 10 photos in the detail response; the rest is in /pois/{id|slug}/pictures
+  // (PoiPicturesResponse). Empty for an empty gallery. In /pois/list and /pois/search
+  // at most the cover, and the users and comments below are always empty.
   pictures: Picture[]
   likes: { users: User[] }
   comments: { comments: unknown[] }
@@ -283,6 +285,13 @@ export interface HighlightsMeta {
 }
 
 // Paginated responses
+// GET /pois/{id|slug}/pictures?sort=recent|top&page=1&per_page=10 (per_page max 100).
+// meta.total is the POI's num_pictures.
+export interface PoiPicturesResponse {
+  data: Picture[]
+  meta: PaginationMeta
+}
+
 export interface PoiListResponse {
   data: Poi[]
   meta: PaginationMeta
