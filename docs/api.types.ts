@@ -30,17 +30,38 @@ export interface Badge {
   target: number
 }
 
+// Author of a photo or a comment, or user who liked or saved something
 export interface User {
   id: number
-  username: string
+  username: string          // "utente-{id}" for the accounts without a public username
   avatar: string | null
-  badges: Badge[]
+  badges: Badge[]           // always empty here, see /users/{id}/profile
+}
+
+// In the detail of a POI and of a photo, oldest first; the replies are in comments.
+// The ones hidden by the reports are left out.
+export interface UserComment {
+  id: number
+  kind: 'comment' | 'review'
+  parent_id: number | null
+  target_type: 'poi' | 'picture'
+  target_id: number
+  user: User | null         // null when the account no longer exists
+  comment_text: string
+  rating: number | null     // 1-5, only for reviews
+  comment_date: string      // ISO 8601
+  likes_num: number
+  likes: { users: User[] }
+  comments_num: number      // number of replies
+  comments: UserComment[]
+  reports_count: number
+  is_hidden: boolean
 }
 
 export interface Picture {
   id: number
   poi_id: number
-  user: User | null
+  user: User | null         // null for the catalogue images, not uploaded by a user
   picture: string
   created_at: string        // ISO 8601
   caption: string | null
@@ -48,10 +69,11 @@ export interface Picture {
   exif_lng: number | null
   likes_num: number
   bookmarks_num: number
-  comments_num: number
-  likes: {
-    users: User[]
-  }
+  comments_num: number      // replies included
+  // Not in /pictures/list. users: the last 20
+  likes: { users: User[] }
+  comments: { comments: UserComment[] }
+  bookmarks: { users: User[] }
 }
 
 // Place data entered in the backend (empty list when missing)
@@ -145,15 +167,26 @@ export interface Poi {
   // (PoiPicturesResponse). Empty for an empty gallery. In /pois/list and /pois/search
   // at most the cover, and the users and comments below are always empty.
   pictures: Picture[]
-  likes: { users: User[] }
-  comments: { comments: unknown[] }
+  likes: { users: User[] }  // always empty: likes are on photos and comments
+  comments: { comments: UserComment[] }
   bookmarks: { users: User[] }
 }
 
 // Returned by /pois/{id|slug}/view: the POI plus its editorial sheet
 export interface PoiDetail extends Poi {
-  // null when the POI has no sheet or the sheet is not published. Only in the detail.
+  // null when the POI has no sheet or the sheet is not published (drafts are returned
+  // only when preview is true). Only in the detail.
   story: Story | null
+  // true only for /pois/{id|slug}/view?preview_key=... with the right key: story can be a
+  // draft (story.is_published false) and schedaType is already 'livemuseum'. With a wrong
+  // key it is false and the response is the public one, not an error.
+  preview: boolean
+}
+
+// Query of /pois/{id|slug}/view. preview_key comes from the URL opened by the backend
+// (/places/{id}-{slug}?preview_key=...): pass it unchanged.
+export interface PoiDetailQuery {
+  preview_key?: string
 }
 
 // POST /pois/{id}/report
@@ -236,7 +269,8 @@ export interface Story {
   blocks: StoryBlock[]             // body, in display order
   sources: StorySource[]
   photo_sources: StorySource[]  // often just the photographer's name or account
-  published_at: string | null      // ISO 8601
+  is_published: boolean            // false only in preview, for a draft
+  published_at: string | null      // ISO 8601; null only in preview, for a draft without a date
   updated_at: string | null        // ISO 8601
 }
 

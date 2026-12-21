@@ -2,6 +2,8 @@
 
 use Backend\Classes\Controller;
 use BackendMenu;
+use Flash;
+use Quivi\Poi\Classes\PublicPreview;
 use Quivi\Poi\Models\Story;
 use Redirect;
 
@@ -55,6 +57,29 @@ class Stories extends Controller
         $this->bodyClass = self::FORM_BODY_CLASS;
 
         return $this->asExtension('FormController')->update($recordId);
+    }
+
+    /**
+     * "Anteprima sul sito": the page of the POI, which shows its sheet. Built on click
+     * like the one of the POI form (see Pois::preview()).
+     */
+    public function preview($recordId = null)
+    {
+        $story = Story::find((int) $recordId);
+        if (!$story) {
+            Flash::error('La scheda editoriale non esiste.');
+            return Redirect::to($this->actionUrl(''));
+        }
+
+        $url = $story->poi ? PublicPreview::url($story->poi) : null;
+        if (!$url) {
+            Flash::error($story->poi
+                ? 'Anteprima non disponibile: manca FRONTEND_URL nella configurazione (.env).'
+                : 'La scheda non è associata a un POI, quindi sul sito non ha una pagina. Associala e salva, oppure usa l\'anteprima interna.');
+            return Redirect::to($this->actionUrl('update', $story->id));
+        }
+
+        return Redirect::away($url);
     }
 
     /**

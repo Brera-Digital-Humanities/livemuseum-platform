@@ -35,11 +35,18 @@
                     Salva e chiudi
                 </button>
                 <a
+                    href="<?= Backend::url('quivi/poi/stories/preview/' . $formModel->id) ?>"
+                    target="_blank"
+                    class="btn btn-default wn-icon-external-link"
+                    title="Apre sul sito pubblico la pagina del POI con questa scheda, anche se è in bozza. Mostra l'ultima versione salvata: salva prima di aprirla.">
+                    Anteprima sul sito
+                </a>
+                <a
                     href="<?= e(\Quivi\Poi\Classes\StoryPreview::url($formModel->id)) ?>"
                     target="_blank"
                     class="btn btn-default wn-icon-eye"
-                    title="Apre l'anteprima in una nuova scheda del browser. Mostra l'ultima versione salvata: salva prima di aprirla.">
-                    Anteprima
+                    title="Apre la scheda in una pagina interna del backend: funziona anche senza un POI associato. Mostra l'ultima versione salvata.">
+                    Anteprima interna
                 </a>
                 <span class="btn-text">
                     oppure <a href="<?= Backend::url('quivi/poi/stories') ?>">Annulla</a>

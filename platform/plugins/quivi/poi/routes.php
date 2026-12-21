@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Quivi\Poi\Classes\PoiCategories;
+use Quivi\Poi\Classes\PublicPreview;
 use Quivi\Poi\Models\Poi as PoiModel;
 use Quivi\Poi\Models\PoiReport;
 use Quivi\Poi\Models\PoiSubmission;
@@ -87,137 +88,61 @@ function lmMockUserBadges($userId = 1)
     }));
 }
 
-function lmMockUsers()
+/**
+ * Users as the API shows them to everybody: user id => data. The ones that don't exist, were
+ * deleted or are guests are left out. Kept in memory: the same few users come back in the
+ * photos, comments and likes of a response.
+ */
+function lmPublicUsers(array $userIds): array
 {
-    return [
-        ['id' => 1, 'username' => 'giulia_art', 'avatar' => 'https://picsum.photos/seed/lm-user-1/160/160', 'badges' => lmMockUserBadges(1)],
-        ['id' => 2, 'username' => 'milanowalks', 'avatar' => 'https://picsum.photos/seed/lm-user-2/160/160', 'badges' => lmMockUserBadges(2)],
-        ['id' => 3, 'username' => 'archilover', 'avatar' => 'https://picsum.photos/seed/lm-user-3/160/160', 'badges' => lmMockUserBadges(3)],
-        ['id' => 4, 'username' => 'museumdaily', 'avatar' => 'https://picsum.photos/seed/lm-user-4/160/160', 'badges' => lmMockUserBadges(4)],
-    ];
-}
+    static $known = [];
 
-function lmMockUser($id = 1)
-{
-    foreach (lmMockUsers() as $user) {
-        if ((int) $user['id'] === (int) $id) {
-            return $user;
+    $userIds = array_unique(array_filter(array_map('intval', $userIds)));
+    $missing = array_values(array_diff($userIds, array_keys($known)));
+
+    if ($missing) {
+        $known += array_fill_keys($missing, null);
+
+        $users = UserModel::query()
+            ->whereIn('id', $missing)
+            ->where('is_guest', false)
+            ->with('avatar')
+            ->get(['id', 'username']);
+
+        foreach ($users as $user) {
+            $avatar = $user->avatar;
+            $known[(int) $user->id] = [
+                'id' => (int) $user->id,
+                'username' => lmPublicUsername($user),
+                'avatar' => $avatar && $avatar->isPublic() ? lmPictureSystemFileUrl($avatar) : null,
+                'badges' => [],
+            ];
         }
     }
 
-    return lmMockUsers()[0];
+    $found = [];
+    foreach ($userIds as $userId) {
+        if ($known[$userId]) {
+            $found[$userId] = $known[$userId];
+        }
+    }
+
+    return $found;
 }
 
-function lmMockUserSummary($id = 1)
+function lmPublicUser($userId): ?array
 {
-    $user = lmMockUser($id);
-    unset($user['badges']);
-
-    return $user;
+    return lmPublicUsers([$userId])[(int) $userId] ?? null;
 }
 
-function lmMockComments()
+/**
+ * Winter.User can use the login email as the username for older accounts: never show it.
+ */
+function lmPublicUsername($user): string
 {
-    return lmCommentsWithEngagement([
-        [
-            'id' => 1,
-            'user' => lmMockUser(2),
-            'comment_text' => 'La luce del cortile al tramonto e bellissima.',
-            'comment_date' => '2026-05-05T18:24:00+02:00',
-            'likes_num' => 3,
-            'likes' => ['users' => [lmMockUser(1), lmMockUser(3), lmMockUser(4)]],
-            'comments_num' => 1,
-            'comments' => [
-                [
-                    'id' => 11,
-                    'user' => lmMockUser(1),
-                    'comment_text' => 'Confermo, vale la visita nel tardo pomeriggio.',
-                    'comment_date' => '2026-05-05T19:01:00+02:00',
-                    'likes_num' => 1,
-                    'likes' => ['users' => [lmMockUser(2)]],
-                    'comments_num' => 0,
-                    'comments' => [],
-                ],
-            ],
-        ],
-        [
-            'id' => 2,
-            'user' => lmMockUser(3),
-            'comment_text' => 'Consigliata la prenotazione nei weekend.',
-            'comment_date' => '2026-05-04T11:42:00+02:00',
-            'likes_num' => 2,
-            'likes' => ['users' => [lmMockUser(1), lmMockUser(4)]],
-            'comments_num' => 0,
-            'comments' => [],
-        ],
-    ]);
-}
+    $username = trim((string) $user->username);
 
-function lmMockPictures()
-{
-    $pictures = [
-        [
-            'id' => 501,
-            'poi_id' => 101,
-            'user' => lmMockUser(1),
-            'picture' => 'https://picsum.photos/seed/lm-duomo-detail/1200/900',
-            'created_at' => '2026-05-06T09:15:00+02:00',
-            'caption' => 'Dettaglio architettonico dal percorso di visita.',
-            'exif_lat' => null,
-            'exif_lng' => null,
-            'likes_num' => 184,
-            'bookmarks_num' => 42,
-            'comments_num' => 12,
-        ],
-        [
-            'id' => 502,
-            'poi_id' => 102,
-            'user' => lmMockUser(2),
-            'picture' => 'https://picsum.photos/seed/lm-brera-gallery/1200/900',
-            'created_at' => '2026-05-05T17:50:00+02:00',
-            'caption' => 'Sala espositiva fotografata durante la visita.',
-            'exif_lat' => null,
-            'exif_lng' => null,
-            'likes_num' => 92,
-            'bookmarks_num' => 28,
-            'comments_num' => 6,
-        ],
-        [
-            'id' => 503,
-            'poi_id' => 103,
-            'user' => lmMockUser(3),
-            'picture' => 'https://picsum.photos/seed/lm-sforza-castle/1200/900',
-            'created_at' => '2026-05-04T14:20:00+02:00',
-            'caption' => 'Scorcio del complesso monumentale.',
-            'exif_lat' => null,
-            'exif_lng' => null,
-            'likes_num' => 126,
-            'bookmarks_num' => 31,
-            'comments_num' => 8,
-        ],
-    ];
-
-    return array_map(function ($picture) {
-        $picture['likes_num'] = lmPictureLikesNum($picture['id'], $picture['likes_num']);
-        $picture['bookmarks_num'] = lmPictureBookmarksNum($picture['id'], $picture['bookmarks_num']);
-        $picture['likes'] = [
-            'users' => lmEngagementUsers(
-                'quivi_poi_picture_likes',
-                ['picture_id' => (int) $picture['id']],
-                [lmMockUser(1), lmMockUser(2), lmMockUser(4)]
-            ),
-        ];
-        $picture['comments'] = ['comments' => lmMockComments()];
-        $picture['bookmarks'] = [
-            'users' => lmEngagementUsers(
-                'quivi_poi_bookmarks',
-                ['target_type' => 'picture', 'target_id' => (int) $picture['id']],
-                [lmMockUser(2), lmMockUser(3)]
-            ),
-        ];
-
-        return $picture;
-    }, $pictures);
+    return $username === '' || str_contains($username, '@') ? 'utente-' . (int) $user->id : $username;
 }
 
 function lmPoiSelectedColumns()
@@ -880,27 +805,12 @@ function lmEngagementUserIds($table, array $where, $limit = 20)
         ->all();
 }
 
-function lmEngagementUsers($table, array $where, array $fallbackUsers = [])
+/**
+ * The last users who liked or bookmarked something, latest first.
+ */
+function lmEngagementUsers($table, array $where): array
 {
-    $users = [];
-    $seen = [];
-
-    foreach (lmEngagementUserIds($table, $where) as $userId) {
-        $users[] = lmMockUser($userId);
-        $seen[$userId] = true;
-    }
-
-    foreach ($fallbackUsers as $user) {
-        $userId = (int) ($user['id'] ?? 0);
-        if (!$userId || isset($seen[$userId])) {
-            continue;
-        }
-
-        $users[] = $user;
-        $seen[$userId] = true;
-    }
-
-    return $users;
+    return array_values(lmPublicUsers(lmEngagementUserIds($table, $where)));
 }
 
 function lmEngagementActivate($table, array $where, array $extra = [])
@@ -978,8 +888,7 @@ function lmPictureLikesNum($pictureId, $base = 0)
 }
 
 /**
- * Likes and bookmarks counters of the list being built by lmPoiResponses, read with
- * three queries instead of three per POI. They are cleared when the list is ready.
+ * Counters of the list being built (see lmWithCounters).
  *
  * @param array|null $counters counter name => [id => count], to replace the current ones
  */
@@ -1002,19 +911,12 @@ function lmListCounter(string $name, int $id): ?int
     return lmListCounters()[$name][$id] ?? null;
 }
 
-function lmLoadListCounters($rows): void
+/**
+ * Runs $build with the likes, bookmarks and comments counters of these POIs and pictures
+ * already loaded: one query per counter instead of one per item.
+ */
+function lmWithCounters(array $poiIds, array $pictureIds, callable $build)
 {
-    $poiIds = [];
-    $pictureIds = [];
-
-    foreach ($rows as $row) {
-        $poiIds[] = (int) $row->id;
-        // The first source images, the only ones shown in a list
-        foreach ([0, 1, 2] as $index) {
-            $pictureIds[] = lmPoiFallbackPictureId((int) $row->id, $index);
-        }
-    }
-
     $count = function (string $table, string $column, array $ids, array $where = []) {
         $counts = array_fill_keys($ids, 0);
 
@@ -1035,45 +937,27 @@ function lmLoadListCounters($rows): void
         return $counts;
     };
 
-    lmListCounters([
+    // Lists can be nested, e.g. the POI summaries of a list of pictures
+    $previous = lmListCounters();
+    $loaded = [
         'picture_likes' => $count('quivi_poi_picture_likes', 'picture_id', $pictureIds),
         'picture_bookmarks' => $count('quivi_poi_bookmarks', 'target_id', $pictureIds, ['target_type' => 'picture']),
+        'picture_comments' => lmCommentCounts('picture', $pictureIds),
         'poi_bookmarks' => $count('quivi_poi_bookmarks', 'target_id', $poiIds, ['target_type' => 'poi']),
-    ]);
-}
+        'poi_comments' => lmCommentCounts('poi', $poiIds),
+    ];
 
-function lmPictureLikeUsers(int $pictureId): array
-{
-    $userIds = lmEngagementUserIds('quivi_poi_picture_likes', ['picture_id' => $pictureId]);
-    if (!$userIds) {
-        return [];
+    foreach ($loaded as $name => $counts) {
+        $loaded[$name] = $counts + ($previous[$name] ?? []);
     }
 
-    $users = \Winter\User\Models\User::query()
-        ->whereIn('id', $userIds)
-        ->where('is_guest', false)
-        ->with('avatar')
-        ->get(['id', 'username'])
-        ->keyBy('id');
+    lmListCounters($loaded);
 
-    $likers = [];
-    foreach (array_unique($userIds) as $userId) {
-        $user = $users->get($userId);
-        if (!$user) {
-            continue;
-        }
-
-        $username = trim((string) $user->username);
-        $avatar = $user->avatar;
-        $likers[] = [
-            'id' => $userId,
-            'username' => $username !== '' && !str_contains($username, '@') ? $username : 'utente-' . $userId,
-            'avatar' => $avatar && $avatar->isPublic() ? lmPictureSystemFileUrl($avatar) : null,
-            'badges' => [],
-        ];
+    try {
+        return $build();
+    } finally {
+        lmListCounters($previous);
     }
-
-    return $likers;
 }
 
 function lmPictureBookmarksNum($pictureId, $base)
@@ -1103,9 +987,9 @@ function lmCommentTableExists()
 
 const COMMENT_AUTOHIDE_REPORTS = 3;
 
-function lmCommentLikesNum($commentId, $base = 0)
+function lmCommentLikesNum($commentId): int
 {
-    return (int) $base + lmEngagementCount('quivi_poi_comment_likes', ['comment_id' => (int) $commentId]);
+    return lmEngagementCount('quivi_poi_comment_likes', ['comment_id' => (int) $commentId]);
 }
 
 function lmCommentReportsTableExists()
@@ -1168,84 +1052,112 @@ function lmApplyCommentReport($commentId, $userId, $add)
     ];
 }
 
-function lmCommentResponse($row)
+/**
+ * Comments shown in the app: not deleted, not hidden by the reports, and not replies to a
+ * comment that isn't shown.
+ */
+function lmVisibleCommentsQuery($targetType, array $targetIds)
 {
-    $likesNum = lmCommentLikesNum((int) $row->id);
-    $rating   = isset($row->rating) && $row->rating !== null ? (int) $row->rating : null;
+    return Db::table('quivi_poi_comments as c')
+        ->leftJoin('quivi_poi_comments as parent', function ($join) {
+            $join->on('parent.id', '=', 'c.parent_id')
+                ->on('parent.target_type', '=', 'c.target_type')
+                ->on('parent.target_id', '=', 'c.target_id')
+                ->whereNull('parent.deleted_at')
+                ->where('parent.is_hidden', false);
+        })
+        ->where('c.target_type', $targetType)
+        ->whereIn('c.target_id', $targetIds)
+        ->whereNull('c.deleted_at')
+        ->where('c.is_hidden', false)
+        ->where(function ($query) {
+            $query->whereNull('c.parent_id')->orWhereNotNull('parent.id');
+        });
+}
+
+/**
+ * @return array target id => number of comments shown, replies included
+ */
+function lmCommentCounts($targetType, array $targetIds): array
+{
+    $counts = array_fill_keys($targetIds, 0);
+
+    if ($targetIds && lmCommentTableExists()) {
+        $found = lmVisibleCommentsQuery($targetType, $targetIds)
+            ->groupBy('c.target_id')
+            ->selectRaw('c.target_id AS id, COUNT(*) AS n')
+            ->pluck('n', 'id');
+
+        foreach ($found as $id => $n) {
+            $counts[(int) $id] = (int) $n;
+        }
+    }
+
+    return $counts;
+}
+
+function lmCommentsNum($targetType, $targetId): int
+{
+    $targetId = (int) $targetId;
+
+    return lmListCounter($targetType . '_comments', $targetId) ?? lmCommentCounts($targetType, [$targetId])[$targetId];
+}
+
+/**
+ * Comments of a POI or a picture, oldest first, with their replies in "comments".
+ */
+function lmStoredComments($targetType, $targetId): array
+{
+    if (!lmCommentTableExists()) {
+        return [];
+    }
+
+    $rows = lmVisibleCommentsQuery($targetType, [(int) $targetId])
+        ->orderBy('c.created_at')
+        ->orderBy('c.id')
+        ->get(['c.*']);
+
+    // Read the authors all together
+    lmPublicUsers($rows->pluck('user_id')->all());
+
+    $byParent = $rows->groupBy(fn($row) => (int) $row->parent_id);
+    $build = function ($parentId) use (&$build, $byParent) {
+        return $byParent->get($parentId, collect())
+            ->map(fn($row) => lmCommentResponse($row, $build((int) $row->id)))
+            ->all();
+    };
+
+    return $build(0);
+}
+
+/**
+ * @param array|null $replies Already built, or null to only count them
+ */
+function lmCommentResponse($row, ?array $replies = null)
+{
     return [
         'id'           => (int) $row->id,
         'kind'         => $row->kind ?? 'comment',
         'parent_id'    => $row->parent_id ? (int) $row->parent_id : null,
         'target_type'  => $row->target_type,
         'target_id'    => (int) $row->target_id,
-        'user'         => lmMockUser((int) $row->user_id),
+        'user'         => lmPublicUser($row->user_id),
         'comment_text' => $row->comment_text,
-        'rating'       => $rating,
-        'comment_date' => $row->created_at,
-        'likes_num'    => $likesNum,
-        'likes'         => ['users' => lmEngagementUsers('quivi_poi_comment_likes', ['comment_id' => (int) $row->id], [])],
-        'comments_num'  => (int) Db::table('quivi_poi_comments')->where('parent_id', $row->id)->whereNull('deleted_at')->count(),
-        'comments'      => [],
+        'rating'       => isset($row->rating) ? (int) $row->rating : null,
+        'comment_date' => $row->created_at ? date('c', strtotime($row->created_at)) : null,
+        'likes_num'    => lmCommentLikesNum((int) $row->id),
+        'likes'         => ['users' => lmEngagementUsers('quivi_poi_comment_likes', ['comment_id' => (int) $row->id])],
+        'comments_num'  => $replies !== null
+            ? count($replies)
+            : (int) Db::table('quivi_poi_comments')
+                ->where('parent_id', $row->id)
+                ->whereNull('deleted_at')
+                ->where('is_hidden', false)
+                ->count(),
+        'comments'      => $replies ?? [],
         'reports_count' => isset($row->reports_count) ? (int) $row->reports_count : 0,
         'is_hidden'     => isset($row->is_hidden) ? (bool) $row->is_hidden : false,
     ];
-}
-
-function lmStoredComments($targetType, $targetId, $parentId = null)
-{
-    if (!lmCommentTableExists()) {
-        return [];
-    }
-
-    $q = Db::table('quivi_poi_comments')
-        ->where('target_type', $targetType)
-        ->where('target_id', (int) $targetId)
-        ->whereNull('deleted_at')
-        ->orderBy('created_at');
-
-    if ($parentId === null) {
-        $q->whereNull('parent_id');
-    } else {
-        $q->where('parent_id', (int) $parentId);
-    }
-
-    $rows = $q->get();
-    $comments = [];
-
-    foreach ($rows as $row) {
-        $comment = lmCommentResponse($row);
-        $replies = lmStoredComments($targetType, $targetId, $row->id);
-        $comment['comments'] = $replies;
-        $comment['comments_num'] = count($replies);
-        $comments[] = $comment;
-    }
-
-    return $comments;
-}
-
-function lmCommentsWithEngagement(array $comments)
-{
-    foreach ($comments as &$comment) {
-        $commentId = (int) ($comment['id'] ?? 0);
-        if ($commentId) {
-            $comment['likes_num'] = lmCommentLikesNum($commentId, $comment['likes_num'] ?? 0);
-            $comment['likes'] = [
-                'users' => lmEngagementUsers(
-                    'quivi_poi_comment_likes',
-                    ['comment_id' => $commentId],
-                    $comment['likes']['users'] ?? []
-                ),
-            ];
-        }
-
-        if (!empty($comment['comments']) && is_array($comment['comments'])) {
-            $comment['comments'] = lmCommentsWithEngagement($comment['comments']);
-            $comment['comments_num'] = count($comment['comments']);
-        }
-    }
-    unset($comment);
-
-    return $comments;
 }
 
 function lmStoredPictureRows($limit = 50, $offset = 0, $poiId = null)
@@ -1335,7 +1247,7 @@ function lmPictureResponse($row, $includePoi = false, $includeRelated = true, $p
     $picture = [
         'id' => (int) $row->id,
         'poi_id' => (int) $row->poi_id,
-        'user' => lmMockUser((int) ($row->user_id ?: 1)),
+        'user' => lmPublicUser($row->user_id),
         'picture' => (string) $row->picture,
         'caption' => lmPoiText($row->caption ?? null),
         'exif_lat' => $row->exif_lat !== null ? (float) $row->exif_lat : null,
@@ -1343,7 +1255,7 @@ function lmPictureResponse($row, $includePoi = false, $includeRelated = true, $p
         'created_at' => $row->created_at ? date('c', strtotime($row->created_at)) : null,
         'likes_num' => (int) ($row->active_likes_count ?? lmPictureLikesNum($row->id)),
         'bookmarks_num' => lmPictureBookmarksNum($row->id, lmPoiMetric($row->id, 3, 40)),
-        'comments_num' => lmPoiMetric($row->id, 1, 18),
+        'comments_num' => lmCommentsNum('picture', $row->id),
     ];
 
     if ($includePoi) {
@@ -1351,14 +1263,10 @@ function lmPictureResponse($row, $includePoi = false, $includeRelated = true, $p
     }
 
     if ($includeRelated) {
-        $picture['likes'] = ['users' => lmPictureLikeUsers((int) $row->id)];
-        $picture['comments'] = ['comments' => lmMockComments()];
+        $picture['likes'] = ['users' => lmEngagementUsers('quivi_poi_picture_likes', ['picture_id' => (int) $row->id])];
+        $picture['comments'] = ['comments' => lmStoredComments('picture', $row->id)];
         $picture['bookmarks'] = [
-            'users' => lmEngagementUsers(
-                'quivi_poi_bookmarks',
-                ['target_type' => 'picture', 'target_id' => (int) $row->id],
-                [lmMockUser(3)]
-            ),
+            'users' => lmEngagementUsers('quivi_poi_bookmarks', ['target_type' => 'picture', 'target_id' => (int) $row->id]),
         ];
     }
 
@@ -1367,7 +1275,11 @@ function lmPictureResponse($row, $includePoi = false, $includeRelated = true, $p
 
 function lmPictureResponses($rows, $includePoi = false, $includeRelated = true)
 {
+    $rows = collect($rows);
     $poiMap = [];
+
+    // Read the authors all together
+    lmPublicUsers($rows->pluck('user_id')->all());
 
     if ($includePoi) {
         $ids = [];
@@ -1379,28 +1291,18 @@ function lmPictureResponses($rows, $includePoi = false, $includeRelated = true)
         $poiMap = lmPoiSummariesByIds($ids);
     }
 
-    $pictures = [];
+    return lmWithCounters([], $rows->pluck('id')->map(fn($id) => (int) $id)->all(), function () use ($rows, $includePoi, $includeRelated, $poiMap) {
+        return $rows->map(function ($row) use ($includePoi, $includeRelated, $poiMap) {
+            $poiSummary = $includePoi ? ($poiMap[(int) ($row->poi_id ?? 0)] ?? null) : null;
 
-    foreach ($rows as $row) {
-        $poiSummary = $includePoi ? ($poiMap[(int) ($row->poi_id ?? 0)] ?? null) : null;
-        $pictures[] = lmPictureResponse($row, $includePoi, $includeRelated, $poiSummary);
-    }
-
-    return $pictures;
+            return lmPictureResponse($row, $includePoi, $includeRelated, $poiSummary);
+        })->values()->all();
+    });
 }
 
 function lmUserPictures($userId, ?int $poiId = null)
 {
-    $storedPictures = lmPictureResponses(lmStoredPicturesForUser($userId, $poiId), false, true);
-    if ($poiId !== null) {
-        return $storedPictures;
-    }
-
-    $mockPictures = array_values(array_filter(lmMockPictures(), function ($picture) use ($userId) {
-        return (int) $picture['user']['id'] === (int) $userId;
-    }));
-
-    return array_merge($storedPictures, $mockPictures);
+    return lmPictureResponses(lmStoredPicturesForUser($userId, $poiId), false, true);
 }
 
 function lmUniqueItemsById(array $items)
@@ -1421,14 +1323,6 @@ function lmUniqueItemsById(array $items)
     return $unique;
 }
 
-function lmMockBookmarkFolderDefinitions()
-{
-    return [
-        ['id' => 701, 'name' => 'Weekend a Milano', 'bookmarks_num' => 3],
-        ['id' => 702, 'name' => 'Arte moderna', 'bookmarks_num' => 1],
-    ];
-}
-
 function lmStoredBookmarkFolders($userId)
 {
     if (!lmEngagementTableExists('quivi_poi_bookmark_folders')) {
@@ -1445,18 +1339,13 @@ function lmStoredBookmarkFolders($userId)
 
 function lmBookmarkFolderResponse($folder, $userId)
 {
-    $folderId  = is_object($folder) ? (int) $folder->id : (int) $folder['id'];
-    $name      = is_object($folder) ? $folder->name : $folder['name'];
-    $isPublic  = is_object($folder) ? (bool) ($folder->is_public ?? false) : (bool) ($folder['is_public'] ?? false);
-    $baseCount = is_object($folder) ? 0 : (int) ($folder['bookmarks_num'] ?? 0);
-
     return [
-        'id'            => $folderId,
-        'name'          => $name,
-        'is_public'     => $isPublic,
-        'bookmarks_num' => $baseCount + lmEngagementCount('quivi_poi_bookmarks', [
+        'id'            => (int) $folder->id,
+        'name'          => $folder->name,
+        'is_public'     => (bool) ($folder->is_public ?? false),
+        'bookmarks_num' => lmEngagementCount('quivi_poi_bookmarks', [
             'user_id'   => (int) $userId,
-            'folder_id' => $folderId,
+            'folder_id' => (int) $folder->id,
         ]),
     ];
 }
@@ -1469,11 +1358,7 @@ function lmBookmarkFolders($userId)
         $folders[] = lmBookmarkFolderResponse($folder, $userId);
     }
 
-    foreach (lmMockBookmarkFolderDefinitions() as $folder) {
-        $folders[] = lmBookmarkFolderResponse($folder, $userId);
-    }
-
-    return lmUniqueItemsById($folders);
+    return $folders;
 }
 
 function lmBookmarkFolderExists($userId, $folderId)
@@ -1482,25 +1367,12 @@ function lmBookmarkFolderExists($userId, $folderId)
         return true;
     }
 
-    if (lmEngagementTableExists('quivi_poi_bookmark_folders')) {
-        $exists = Db::table('quivi_poi_bookmark_folders')
+    return lmEngagementTableExists('quivi_poi_bookmark_folders')
+        && Db::table('quivi_poi_bookmark_folders')
             ->where('id', (int) $folderId)
             ->where('user_id', (int) $userId)
             ->whereNull('deleted_at')
             ->exists();
-
-        if ($exists) {
-            return true;
-        }
-    }
-
-    foreach (lmMockBookmarkFolderDefinitions() as $folder) {
-        if ((int) $folder['id'] === (int) $folderId) {
-            return true;
-        }
-    }
-
-    return false;
 }
 
 function lmNormalizeBookmarkTarget(Request $request, $defaultType = null, $defaultId = null)
@@ -1626,17 +1498,6 @@ function lmUserBookmarks($userId, $folderId = null)
         }
     }
 
-    if ($folderId === null) {
-        $pois     = array_merge($pois, [lmMockPoi(101), lmMockPoi(105)]);
-        $pictures = array_merge($pictures, [lmMockPicture(502)]);
-    } elseif ((int) $folderId === 701) {
-        $pois     = array_merge($pois, [lmMockPoi(101), lmMockPoi(103)]);
-        $pictures = array_merge($pictures, [lmMockPicture(501)]);
-    } elseif ((int) $folderId === 702) {
-        $pois     = array_merge($pois, [lmMockPoi(105)]);
-        $pictures = array_merge($pictures, [lmMockPicture(502)]);
-    }
-
     return [
         'pois'        => lmUniqueItemsById(array_values(array_filter($pois))),
         'pictures'    => lmUniqueItemsById(array_values(array_filter($pictures))),
@@ -1742,6 +1603,8 @@ function lmPoiFallbackPicturePosition(int $pictureId): array
 }
 
 /**
+ * Nobody uploaded them, so they have no user.
+ *
  * @param array $images position in the gallery (from 0) => URL
  */
 function lmPoiFallbackPictures(int $poiId, array $images, bool $compact = false): array
@@ -1754,9 +1617,7 @@ function lmPoiFallbackPictures(int $poiId, array $images, bool $compact = false)
         $pictures[] = [
             'id' => $id,
             'poi_id' => $poiId,
-            'user' => $compact
-                ? lmMockUserSummary((($poiId + $index) % 4) + 1)
-                : lmMockUser((($poiId + $index) % 4) + 1),
+            'user' => null,
             'picture' => $image,
             'created_at' => date('c', strtotime('-' . (($poiId + $index) % 20) . ' days')),
             'caption' => null,
@@ -1764,13 +1625,13 @@ function lmPoiFallbackPictures(int $poiId, array $images, bool $compact = false)
             'exif_lng' => null,
             'likes_num' => lmPictureLikesNum($id),
             'bookmarks_num' => lmPictureBookmarksNum($id, lmPoiMetric($id, 3, 40)),
-            'comments_num' => lmPoiMetric($id, 1, 18),
-            'likes' => ['users' => $compact ? [] : lmPictureLikeUsers($id)],
-            'comments' => ['comments' => $compact ? [] : lmMockComments()],
+            'comments_num' => lmCommentsNum('picture', $id),
+            'likes' => ['users' => $compact ? [] : lmEngagementUsers('quivi_poi_picture_likes', ['picture_id' => $id])],
+            'comments' => ['comments' => $compact ? [] : lmStoredComments('picture', $id)],
             'bookmarks' => [
                 'users' => $compact
                     ? []
-                    : lmEngagementUsers('quivi_poi_bookmarks', ['target_type' => 'picture', 'target_id' => $id], [lmMockUser(3)]),
+                    : lmEngagementUsers('quivi_poi_bookmarks', ['target_type' => 'picture', 'target_id' => $id]),
             ],
         ];
     }
@@ -1784,7 +1645,7 @@ function lmPoiResponse($row, array $options = [])
     $category = lmPoiCategoryForName($categoryName, $row->type ?? null);
     $opening = lmPoiOpeningData($row->opening_hours ?? null);
     $title = lmPoiText($row->title ?? null, 'POI #' . (int) $row->id);
-    $slug = lmPoiText($row->slug ?? null, lmPoiText($row->code ?? null, Str::slug($title) ?: 'poi-' . (int) $row->id));
+    $slug = PoiModel::publicSlug($row);
     $imageUrl = lmPoiImageUrl($row);
     $storedPictures = (int) $row->stored_pictures_count;
     $fallbackUrls = lmPoiGalleryFallbackUrls($row, $imageUrl);
@@ -1821,7 +1682,7 @@ function lmPoiResponse($row, array $options = [])
         'num_pictures' => $storedPictures ?: count($fallbackUrls),
         'num_likes' => lmPoiMetric($row->id, 60, 1800),
         'num_bookmarks' => lmPoiBookmarksNum($row->id, lmPoiMetric($row->id, 10, 400)),
-        'num_comments' => lmPoiMetric($row->id, 2, 120),
+        'num_comments' => lmCommentsNum('poi', $row->id),
         'days_open' => $opening['days_open'],
         'hours_open' => $opening['hours_open'],
         'opening_hours' => $opening['opening_hours'],
@@ -1847,12 +1708,13 @@ function lmPoiResponse($row, array $options = [])
             : lmPoiFallbackPictures($poi['id'], array_slice($fallbackUrls, 0, $pictureLimit, true), $compact);
         $poi['last_picture'] = $pictures[0] ?? null;
         $poi['pictures'] = $pictures;
-        $poi['likes'] = ['users' => $compact ? [] : [lmMockUser(1), lmMockUser(2), lmMockUser(4)]];
-        $poi['comments'] = ['comments' => $compact ? [] : lmMockComments()];
+        // There are no likes on the POIs, only on their photos and comments
+        $poi['likes'] = ['users' => []];
+        $poi['comments'] = ['comments' => $compact ? [] : lmStoredComments('poi', $row->id)];
         $poi['bookmarks'] = [
             'users' => $compact
                 ? []
-                : lmEngagementUsers('quivi_poi_bookmarks', ['target_type' => 'poi', 'target_id' => (int) $row->id], [lmMockUser(2), lmMockUser(3)]),
+                : lmEngagementUsers('quivi_poi_bookmarks', ['target_type' => 'poi', 'target_id' => (int) $row->id]),
         ];
     }
 
@@ -1878,13 +1740,16 @@ function lmPoiLinks($value, $nameKey)
 }
 
 /**
- * Published editorial sheet of a POI (Quivi\Poi\Models\Story), or null.
+ * Editorial sheet of a POI (Quivi\Poi\Models\Story), or null: drafts only when asked
+ * for (preview).
  */
-function lmPoiStory($poiId)
+function lmPoiStory($poiId, $withDrafts = false)
 {
-    $story = \Quivi\Poi\Models\Story::where('poi_id', (int) $poiId)
-        ->where('is_published', true)
-        ->first();
+    $query = \Quivi\Poi\Models\Story::where('poi_id', (int) $poiId);
+    if (!$withDrafts) {
+        $query->where('is_published', true);
+    }
+    $story = $query->first();
 
     return $story ? $story->toApiArray() : null;
 }
@@ -1913,7 +1778,7 @@ function lmPoiSummary($row)
         'num_pictures'  => (int) $row->stored_pictures_count ?: count(lmPoiGalleryFallbackUrls($row, $imageUrl)),
         'num_likes'     => lmPoiMetric($row->id, 60, 1800),
         'num_bookmarks' => lmPoiBookmarksNum($row->id, lmPoiMetric($row->id, 10, 400)),
-        'num_comments'  => lmPoiMetric($row->id, 2, 120),
+        'num_comments'  => lmCommentsNum('poi', $row->id),
     ];
 }
 
@@ -1925,31 +1790,30 @@ function lmPoiSummariesByIds(array $ids)
         return [];
     }
 
-    $rows = lmPoiBaseQuery()->whereIn('id', $ids)->get();
-    $map  = [];
+    return array_column(lmPoiSummaries(lmPoiBaseQuery()->whereIn('id', $ids)->get()), null, 'id');
+}
 
-    foreach ($rows as $row) {
-        $map[(int) $row->id] = lmPoiSummary($row);
-    }
+function lmPoiSummaries($rows): array
+{
+    $rows = collect($rows);
 
-    return $map;
+    return lmWithCounters($rows->pluck('id')->all(), [], fn() => $rows->map(fn($row) => lmPoiSummary($row))->values()->all());
 }
 
 function lmPoiResponses($rows, array $options = [])
 {
-    $pois = [];
+    $rows = collect($rows);
+    $poiIds = $rows->pluck('id')->all();
+    $pictureIds = [];
 
-    lmLoadListCounters($rows);
-
-    try {
-        foreach ($rows as $row) {
-            $pois[] = lmPoiResponse($row, $options);
+    foreach ($poiIds as $poiId) {
+        // The first source images, the only ones shown in a list
+        foreach ([0, 1, 2] as $index) {
+            $pictureIds[] = lmPoiFallbackPictureId((int) $poiId, $index);
         }
-    } finally {
-        lmListCounters([]);
     }
 
-    return $pois;
+    return lmWithCounters($poiIds, $pictureIds, fn() => $rows->map(fn($row) => lmPoiResponse($row, $options))->values()->all());
 }
 
 /**
@@ -2509,19 +2373,10 @@ function lmMockPicture($id)
 {
     $storedPicture = lmStoredPicture($id);
     if ($storedPicture) {
-        $picture = lmPictureResponse($storedPicture, true, true);
+        $picture = lmPictureResponses([$storedPicture], true, true)[0];
         unset($picture['poi_id']);
 
         return $picture;
-    }
-
-    foreach (lmMockPictures() as $picture) {
-        if ((int) $picture['id'] === (int) $id) {
-            $picture['poi'] = lmMockPoi($picture['poi_id']);
-            unset($picture['poi_id']);
-
-            return $picture;
-        }
     }
 
     if ((int) $id > 10) {
@@ -2543,36 +2398,6 @@ function lmMockPicture($id)
     }
 
     return null;
-}
-
-function lmMockCurrentUserId(Request $request)
-{
-    $user = $request->attributes->get('api_user');
-
-    return $user ? (int) $user->id : (int) $request->input('user_id', 1);
-}
-
-function lmFindCommentInList($id, array $comments)
-{
-    foreach ($comments as $comment) {
-        if ((int) ($comment['id'] ?? 0) === (int) $id) {
-            return $comment;
-        }
-
-        if (!empty($comment['comments']) && is_array($comment['comments'])) {
-            $nested = lmFindCommentInList($id, $comment['comments']);
-            if ($nested) {
-                return $nested;
-            }
-        }
-    }
-
-    return null;
-}
-
-function lmMockComment($id)
-{
-    return lmFindCommentInList($id, lmMockComments());
 }
 
 function lmPictureLikePayload($pictureId, $liked)
@@ -2620,21 +2445,20 @@ function lmSetPictureLike(Request $request, $pictureId, $liked)
 
 function lmCommentLikePayload($commentId, $liked)
 {
-    $comment = lmMockComment($commentId);
-
     return [
         'success' => true,
         'comment_id' => (int) $commentId,
         'liked' => (bool) $liked,
-        'likes_num' => $comment ? (int) $comment['likes_num'] : lmCommentLikesNum($commentId, 0),
+        'likes_num' => lmCommentLikesNum($commentId),
     ];
 }
 
 function lmSetCommentLike(Request $request, $commentId, $liked)
 {
     $commentId = (int) $commentId;
+    $comment = Db::table('quivi_poi_comments')->select('user_id')->where('id', $commentId)->whereNull('deleted_at')->first();
 
-    if ($commentId <= 0) {
+    if (!$comment) {
         return Response::json(['error' => 'Comment not found.'], 404);
     }
 
@@ -2653,8 +2477,7 @@ function lmSetCommentLike(Request $request, $commentId, $liked)
     }
 
     // Update authority ranking for the comment author
-    $comment = Db::table('quivi_poi_comments')->select('user_id')->where('id', $commentId)->first();
-    if ($comment && (int) $comment->user_id && (int) $comment->user_id !== $likerId) {
+    if ((int) $comment->user_id && (int) $comment->user_id !== $likerId) {
         lmUpdateUserRanking((int) $comment->user_id, 'authority', $liked ? 1 : -1);
     }
 
@@ -2793,12 +2616,12 @@ Route::group(['prefix' => 'api/v1/pois'], function () {
             $query
                 ->orderBy('id')
                 ->chunk(500, function ($rows) use (&$first) {
-                    foreach ($rows as $row) {
+                    foreach (lmPoiResponses($rows, ['related' => 'compact']) as $poi) {
                         if (!$first) {
                             echo ',';
                         }
 
-                        echo json_encode(lmPoiResponse($row, ['related' => 'compact']), JSON_UNESCAPED_SLASHES);
+                        echo json_encode($poi, JSON_UNESCAPED_SLASHES);
                         $first = false;
                     }
 
@@ -2888,7 +2711,7 @@ Route::group(['prefix' => 'api/v1/pois'], function () {
             : collect();
 
         return Response::json([
-            'data'  => $rows->map(fn($r) => lmPoiSummary($r))->values(),
+            'data'  => lmPoiSummaries($rows),
             'meta'  => [
                 'seed'          => $seed,
                 'scheda_type'   => $lmCount > 0 ? 'livemuseum' : 'all',
@@ -3193,7 +3016,7 @@ Route::group(['prefix' => 'api/v1/pois'], function () {
         }
 
         return lmSetBookmark($request, true, 'poi', $poi['id']);
-    });
+    })->middleware(JwtMiddleware::class);
 
     Route::delete('{identifier}/bookmark', function (Request $request, $identifier) {
         $poi = lmMockPoi($identifier);
@@ -3203,7 +3026,7 @@ Route::group(['prefix' => 'api/v1/pois'], function () {
         }
 
         return lmSetBookmark($request, false, 'poi', $poi['id']);
-    });
+    })->middleware(JwtMiddleware::class);
 
     Route::post('{id}/report', function (Request $request, $id) {
         $validator = Validator::make($request->all(), [
@@ -3245,7 +3068,7 @@ Route::group(['prefix' => 'api/v1/pois'], function () {
         return Response::json(['reported' => true, 'poi_id' => $poiId]);
     })->whereNumber('id')->middleware(JwtMiddleware::class);
 
-    Route::get('{identifier}/view', function ($identifier) {
+    Route::get('{identifier}/view', function (Request $request, $identifier) {
         $row = lmFindPoiRow($identifier);
 
         if (!$row) {
@@ -3254,10 +3077,23 @@ Route::group(['prefix' => 'api/v1/pois'], function () {
 
         $poi = lmPoiResponse($row, ['pictures_limit' => LM_POI_DETAIL_PICTURES_LIMIT]);
 
-        // Only in the detail: the editorial sheet can be long.
-        $poi['story'] = lmPoiStory($poi['id']);
+        // A wrong key is not an error: the POI is returned as everybody sees it
+        $preview = PublicPreview::isValid($request->query(PublicPreview::PARAM), $poi['id'], $poi['slug']);
 
-        return Response::json($poi);
+        // Only in the detail: the editorial sheet can be long.
+        $poi['story'] = lmPoiStory($poi['id'], $preview);
+        $poi['preview'] = $preview;
+
+        if (!$preview) {
+            return Response::json($poi);
+        }
+
+        // As it will be once published: the app chooses the layout from schedaType
+        if ($poi['story']) {
+            $poi['schedaType'] = PoiModel::SCHEDA_ENHANCED;
+        }
+
+        return Response::json($poi)->header('Cache-Control', 'no-store, private');
     });
 
     Route::get('{identifier}/pictures', function (Request $request, $identifier) {
@@ -3355,23 +3191,6 @@ Route::group(['prefix' => 'api/v1/pictures'], function () {
             return $picture;
         }, lmPictureResponses($rows, true, false));
 
-        // Append mock pictures only on page 1 when no poi_id filter is active and stored results are sparse
-        if ($poiId === null && $page === 1 && count($items) < $perPage) {
-            $mockPictures = lmMockPictures();
-            $mockPoiIds   = array_column($mockPictures, 'poi_id');
-            $mockPoiMap   = lmPoiSummariesByIds($mockPoiIds);
-
-            $mockItems = array_map(function ($picture) use ($mockPoiMap) {
-                $picture['poi'] = $mockPoiMap[(int) $picture['poi_id']] ?? null;
-                unset($picture['poi_id'], $picture['likes'], $picture['comments'], $picture['bookmarks']);
-
-                return $picture;
-            }, $mockPictures);
-
-            $items = array_merge($items, $mockItems);
-            $total = max($total, count($items));
-        }
-
         return Response::json([
             'data' => $items,
             'meta' => [
@@ -3445,7 +3264,6 @@ Route::group(['prefix' => 'api/v1/pictures'], function () {
         $uploadedFile = lmPictureUploadedFile($request);
         $rules = [
             'poi_id' => 'required|integer',
-            'user_id' => 'nullable|integer',
             'system_file_id' => 'nullable|integer',
             'caption' => 'nullable|string|max:500',
             'exif_lat' => 'nullable|numeric|between:-90,90',
@@ -3520,7 +3338,7 @@ Route::group(['prefix' => 'api/v1/pictures'], function () {
         $now = date('Y-m-d H:i:s');
         $data = [
             'poi_id' => $poiId,
-            'user_id' => lmMockCurrentUserId($request),
+            'user_id' => (int) $request->attributes->get('api_user')->id,
             'picture' => $pictureUrl,
             'caption' => lmPoiText($request->input('caption')),
             'exif_lat' => $coordinates['lat'],
@@ -3538,46 +3356,35 @@ Route::group(['prefix' => 'api/v1/pictures'], function () {
         $picture = lmPictureResponse(lmStoredPicture($id), false, true);
 
         return Response::json(array_merge(['status' => 'OK'], $picture), 201);
-    });
+    })->middleware(JwtMiddleware::class);
 
     Route::delete('{id}/delete', function (Request $request, $id) {
-        $storedPicture = lmStoredPicture($id);
-        if ($storedPicture) {
-            if ((int) ($storedPicture->user_id ?: 1) !== lmMockCurrentUserId($request)) {
-                return Response::json(['error' => 'Forbidden.'], 403);
-            }
-
-            $systemFileId = $storedPicture->system_file_id ?? null;
-
-            Db::table('quivi_poi_pictures')
-                ->where('id', (int) $id)
-                ->update([
-                    'deleted_at' => date('Y-m-d H:i:s'),
-                    'updated_at' => date('Y-m-d H:i:s'),
-                ]);
-
-            if ($systemFileId) {
-                $systemFile = SystemFile::find((int) $systemFileId);
-                if ($systemFile) {
-                    $systemFile->delete();
-                }
-            }
-
-            return Response::json(['success' => true, 'id' => (int) $id]);
-        }
-
-        $picture = lmMockPicture($id);
+        $picture = lmStoredPicture($id);
 
         if (!$picture) {
-            return Response::json(['error' => 'Picture not found.'], 404);
+            // The catalogue images can be seen but don't belong to anybody
+            return lmMockPicture($id)
+                ? Response::json(['error' => 'Forbidden.'], 403)
+                : Response::json(['error' => 'Picture not found.'], 404);
         }
 
-        if ((int) $picture['user']['id'] !== lmMockCurrentUserId($request)) {
+        if ((int) $picture->user_id !== (int) $request->attributes->get('api_user')->id) {
             return Response::json(['error' => 'Forbidden.'], 403);
         }
 
-        return Response::json(['success' => true]);
-    });
+        Db::table('quivi_poi_pictures')
+            ->where('id', (int) $id)
+            ->update([
+                'deleted_at' => date('Y-m-d H:i:s'),
+                'updated_at' => date('Y-m-d H:i:s'),
+            ]);
+
+        if (!empty($picture->system_file_id) && ($systemFile = SystemFile::find((int) $picture->system_file_id))) {
+            $systemFile->delete();
+        }
+
+        return Response::json(['success' => true, 'id' => (int) $id]);
+    })->middleware(JwtMiddleware::class);
 });
 
 Route::group(['prefix' => 'api/v1/comments'], function () {
@@ -3587,7 +3394,7 @@ Route::group(['prefix' => 'api/v1/comments'], function () {
             return Response::json(['error' => 'Comment not found.'], 404);
         }
         $likesNum = lmCommentLikesNum($commentId);
-        $users = lmEngagementUsers('quivi_poi_comment_likes', ['comment_id' => $commentId], []);
+        $users = lmEngagementUsers('quivi_poi_comment_likes', ['comment_id' => $commentId]);
         return Response::json([
             'comment_id' => $commentId,
             'likes_num'  => $likesNum,
@@ -3887,12 +3694,6 @@ Route::group(['prefix' => 'api/v1/users'], function () {
                 }
             }
 
-            foreach (lmMockBookmarkFolderDefinitions() as $folder) {
-                if ((int) $folder['id'] === (int) $id) {
-                    return Response::json(['status' => 'OK', 'id' => (int) $id]);
-                }
-            }
-
             return Response::json(['error' => 'Bookmark folder not found.'], 404);
         });
 
@@ -3921,12 +3722,6 @@ Route::group(['prefix' => 'api/v1/users'], function () {
                             ]);
                     }
 
-                    return Response::json(['success' => true, 'id' => (int) $id]);
-                }
-            }
-
-            foreach (lmMockBookmarkFolderDefinitions() as $folder) {
-                if ((int) $folder['id'] === (int) $id) {
                     return Response::json(['success' => true, 'id' => (int) $id]);
                 }
             }
@@ -3989,26 +3784,21 @@ Route::group(['prefix' => 'api/v1/users'], function () {
         }
 
         $userId = (int) $user->getKey();
-        $username = trim((string) $user->username);
-        // Winter.User can use the login email as the username for older accounts.
-        if ($username === '' || str_contains($username, '@')) {
-            $username = 'utente-' . $userId;
-        }
-
         $avatar = $user->avatar;
         return Response::json([
             'id'            => $userId,
-            'username'      => $username,
+            'username'      => lmPublicUsername($user),
             'avatar'        => $avatar && $avatar->isPublic() ? lmPictureSystemFileUrl($avatar) : null,
-            'num_followers' => 128,
-            'num_followeds' => 86,
-            'num_comments'  => 34,
-            'num_pics'      => 12,
-            'num_bookmarks' => 19,
+            // Users can't follow each other yet
+            'num_followers' => 0,
+            'num_followeds' => 0,
+            'num_comments'  => lmEngagementCount('quivi_poi_comments', ['user_id' => $userId, 'is_hidden' => false]),
+            'num_pics'      => lmEngagementCount('quivi_poi_pictures', ['user_id' => $userId]),
+            'num_bookmarks' => lmEngagementCount('quivi_poi_bookmarks', ['user_id' => $userId]),
             'num_badges'    => count(lmMockUserBadges($userId)),
             'badges'        => lmMockUserBadges($userId),
-            'followers'     => [lmMockUser(2), lmMockUser(3), lmMockUser(4)],
-            'followeds'     => [lmMockUser(1), lmMockUser(3)],
+            'followers'     => [],
+            'followeds'     => [],
             'ranking'       => lmUserRanking($userId),
         ]);
     })->whereNumber('id');

@@ -164,6 +164,23 @@ class Poi extends Model
         return $slug;
     }
 
+    /**
+     * Slug of the POI in the API and in the URLs of the public site: never empty, also
+     * for the POIs without one.
+     *
+     * @param object $poi Model or row, with id, slug, code and title
+     */
+    public static function publicSlug($poi)
+    {
+        foreach ([$poi->slug, $poi->code, Str::slug((string) $poi->title)] as $slug) {
+            if (trim((string) $slug) !== '') {
+                return trim($slug);
+            }
+        }
+
+        return 'poi-' . (int) $poi->id;
+    }
+
     //
     // Data origin (backend form, tab "Origine dati")
     //

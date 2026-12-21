@@ -801,7 +801,8 @@ curl "http://localhost:8091/api/v1/pois/search?region=Sicilia&per_page=5"</code>
             <h3><span class="method get">GET</span> <span class="path">/api/v1/pois/{id|slug}/view</span></h3>
             <p>Dettaglio POI richiamabile con id numerico, ad esempio <code>1</code>, oppure slug, ad esempio <code>amiternum</code>. Include i campi stile <code>culturalSites</code>, <code>pictures</code>, contatori, <code>days_open</code>, <code>hours_open</code>, <code>tickets_info</code>, <code>booking_info</code>, i dati del luogo descritti sopra e la scheda editoriale <code>story</code>.</p>
             <p><code>num_pictures</code> è il totale della galleria anche nelle liste e nelle card. <code>pictures</code> nel dettaglio contiene le prime 10 foto: se <code>num_pictures</code> è maggiore, le altre si caricano da <code>/api/v1/pois/{id|slug}/pictures</code>. Se la galleria è vuota, <code>pictures</code> vale <code>[]</code> e <code>last_picture</code> vale <code>null</code>.</p>
-            <p><code>story</code> è presente <strong>solo nel dettaglio</strong> (non nelle liste) e vale <code>null</code> se il POI non ha una scheda editoriale o se la scheda non è pubblicata. Ogni POI ha al massimo una scheda. Le schede sostituiscono gli articoli "Explorer" del vecchio blog.</p>
+            <p><code>comments.comments</code> contiene i <a href="#commenti">commenti</a> degli utenti e <code>bookmarks.users</code> gli ultimi 20 utenti che hanno salvato il POI. <code>likes.users</code> è sempre vuoto: i like si mettono a foto e commenti, non ai POI. Le foto del catalogo, non caricate da un utente, hanno <code>user: null</code>.</p>
+            <p><code>story</code> è presente <strong>solo nel dettaglio</strong> (non nelle liste) e vale <code>null</code> se il POI non ha una scheda editoriale o se la scheda non è pubblicata (salvo in <a href="#anteprima-poi">anteprima</a>). Ogni POI ha al massimo una scheda. Le schede sostituiscono gli articoli "Explorer" del vecchio blog.</p>
             <p><code>story_updated_at</code> (ISO 8601 o <code>null</code>) è invece presente in <strong>ogni oggetto POI</strong>, anche nelle liste e nella ricerca. Indica l'ultima modifica della scheda visibile nell'API: pubblicazione, modifica di una scheda pubblicata (compresi i suoi tag, anche quando un tag viene rinominato o eliminato), ritiro in bozza, eliminazione, spostamento su un altro POI (cambia su entrambi). Le modifiche alle bozze non lo cambiano. Serve al client per capire, anche da una lista, se ricaricare il dettaglio: se è più recente della copia in cache, la scheda è cambiata. Vale <code>null</code> se il POI non ha mai avuto una scheda pubblicata; dopo un ritiro o un'eliminazione resta valorizzato mentre <code>story</code> torna <code>null</code>.</p>
             <table>
                 <thead><tr><th>Campo di <code>story</code></th><th>Tipo</th><th>Note</th></tr></thead>
@@ -817,7 +818,8 @@ curl "http://localhost:8091/api/v1/pois/search?region=Sicilia&per_page=5"</code>
                     <tr><td><code>blocks</code></td><td><code>StoryBlock[]</code></td><td>Corpo della scheda, blocchi nell'ordine di visualizzazione (tabella sotto).</td></tr>
                     <tr><td><code>sources</code></td><td><code>{label, url}[]</code></td><td>Fonti del testo. <code>url</code> può essere <code>null</code> (es. un libro).</td></tr>
                     <tr><td><code>photo_sources</code></td><td><code>{label, url}[]</code></td><td>Fonti fotografiche, spesso solo il nome o l'account dell'autore (<code>url</code> <code>null</code>).</td></tr>
-                    <tr><td><code>published_at</code>, <code>updated_at</code></td><td><code>string | null</code></td><td>ISO 8601.</td></tr>
+                    <tr><td><code>is_published</code></td><td><code>boolean</code></td><td>Sempre <code>true</code>, tranne in <a href="#anteprima-poi">anteprima</a>, dove <code>false</code> indica una bozza.</td></tr>
+                    <tr><td><code>published_at</code>, <code>updated_at</code></td><td><code>string | null</code></td><td>ISO 8601. <code>published_at</code> è <code>null</code> solo in anteprima, per una bozza mai pubblicata e senza data.</td></tr>
                 </tbody>
             </table>
             <p>Ogni blocco ha un campo <code>type</code> e i campi del suo tipo. I campi vuoti sono <code>null</code>. Tutte le didascalie (<code>caption</code>, <code>cover_caption</code>) sono in HTML e possono contenere link, tipicamente ai crediti delle immagini. Le immagini sono URL assoluti (campi <code>*_url</code>). I client dovrebbero ignorare i <code>type</code> che non conoscono: in futuro se ne potranno aggiungere altri.</p>
@@ -849,6 +851,7 @@ curl "http://localhost:8091/api/v1/pois/search?region=Sicilia&per_page=5"</code>
   "guided_tour_info": "Su prenotazione",
   "story_updated_at": "2026-11-30T07:54:54+00:00",
   "...": "...",
+  "preview": false,
   "story": {
     "id": 1,
     "slug": "amiternum-la-citta-sabina",
@@ -871,10 +874,33 @@ curl "http://localhost:8091/api/v1/pois/search?region=Sicilia&per_page=5"</code>
     ],
     "sources": [{ "label": "Wikipedia", "url": "https://it.wikipedia.org/wiki/Amiternum" }],
     "photo_sources": [],
+    "is_published": true,
     "published_at": "2026-11-30T07:54:54+00:00",
     "updated_at": "2026-11-30T07:54:54+00:00"
   }
 }</code></pre>
+
+            <h4 id="anteprima-poi">Anteprima dei contenuti non pubblicati (<code>preview_key</code>)</h4>
+            <p>Dal backend, il pulsante "Anteprima sul sito" di un POI o di una scheda editoriale apre la pagina pubblica del POI con una chiave:</p>
+            <pre><code>https://app.livemuseum.it/places/153439-villa-e-collezione-panza?preview_key=0123456789abcdef0123456789abcdef</code></pre>
+            <p>Il frontend non calcola la chiave: la legge dall'URL della pagina e la passa così com'è al dettaglio, usando l'id all'inizio del percorso.</p>
+            <pre><code>curl "http://localhost:8091/api/v1/pois/153439/view?preview_key=0123456789abcdef0123456789abcdef" \
+  -H "Accept: application/json"</code></pre>
+            <table>
+                <thead><tr><th>Richiesta</th><th><code>preview</code></th><th>Risposta</th></tr></thead>
+                <tbody>
+                    <tr><td>Chiave corretta</td><td><code>true</code></td><td><code>story</code> contiene la scheda anche se è in bozza (<code>story.is_published: false</code>). In questo caso <code>schedaType</code> vale già <code>livemuseum</code>, come dopo la pubblicazione. Gli altri campi non cambiano.</td></tr>
+                    <tr><td>Chiave assente, errata o di un altro POI</td><td><code>false</code></td><td>La normale risposta pubblica, con stato <code>200</code>: una chiave errata non è un errore.</td></tr>
+                </tbody>
+            </table>
+            <p>Cosa implementare nella pagina <code>/places/{id}-{slug}</code>:</p>
+            <ul>
+                <li>se l'URL contiene <code>preview_key</code>, aggiungerlo alla chiamata a <code>/pois/{id}/view</code>. Serve solo lì: liste, ricerca, mappa e foto non lo usano;</li>
+                <li>con <code>preview: true</code>, mostrare un avviso "Anteprima" (o "Bozza" se <code>story.is_published</code> è <code>false</code>) e mettere <code>&lt;meta name="robots" content="noindex"&gt;</code>;</li>
+                <li>con <code>preview: false</code> e una chiave nell'URL, avvisare che il link di anteprima non è più valido: è la versione pubblica;</li>
+                <li>non salvare la risposta di anteprima nella cache del dettaglio (l'API la invia con <code>Cache-Control: no-store</code>) e non aggiungere la chiave ai link di condivisione.</li>
+            </ul>
+            <p>La chiave vale per un solo POI e non scade. Smette di funzionare se cambia lo slug del POI o la chiave interna del server: in quel caso basta riaprire l'anteprima dal backend. Chi ha il link vede la bozza senza login. I POI eliminati rispondono <code>404</code> anche con la chiave.</p>
 
             <h3><span class="method get">GET</span> <span class="path">/api/v1/pois/{id|slug}/pictures</span></h3>
             <p>Tutte le foto di un POI, paginate, con contatori <code>likes_num</code>, <code>comments_num</code>, <code>bookmarks_num</code> e dati EXIF. Per un POI senza foto caricate, la galleria usa la copertina e tutte le immagini della fonte, senza doppioni: l'immagine della fonte da cui è stata copiata la copertina non viene ripetuta. I segnaposto grafici sono esclusi. <code>meta.total</code> corrisponde a <code>num_pictures</code> per lo stesso ID.</p>
@@ -918,7 +944,7 @@ curl "http://localhost:8091/api/v1/pois/search?region=Sicilia&per_page=5"</code>
         <section>
             <h2>Pictures</h2>
             <h3><span class="method get">GET</span> <span class="path">/api/v1/pictures/list</span></h3>
-            <p>Lista paginata delle immagini pubblicate con oggetti relazionati <code>poi</code> e <code>user</code>, piu <code>caption</code>, <code>exif_lat</code>, <code>exif_lng</code>, <code>likes_num</code>, <code>bookmarks_num</code> e <code>comments_num</code>. Le immagini reali persistite hanno precedenza; i mock di fallback vengono aggiunti solo a pagina 1 senza filtro <code>poi_id</code>. I POI embedded vengono caricati in un singolo batch query per pagina.</p>
+            <p>Lista paginata delle immagini pubblicate con oggetti relazionati <code>poi</code> e <code>user</code>, piu <code>caption</code>, <code>exif_lat</code>, <code>exif_lng</code>, <code>likes_num</code>, <code>bookmarks_num</code> e <code>comments_num</code>. Contiene solo le foto caricate dagli utenti: senza foto <code>data</code> è vuoto. <code>user</code> è l'autore, oppure <code>null</code> se il suo account non esiste più. I POI embedded vengono caricati in un singolo batch query per pagina.</p>
             <table>
                 <thead><tr><th>Parametro query</th><th>Obbligo</th><th>Note</th></tr></thead>
                 <tbody>
@@ -937,7 +963,7 @@ curl "http://localhost:8091/api/v1/pois/search?region=Sicilia&per_page=5"</code>
     "likes_num": 42,
     "bookmarks_num": 8,
     "comments_num": 3,
-    "user": { "id": 1, "username": "mrossi", "...": "..." },
+    "user": { "id": 24, "username": "mrossi", "avatar": null, "badges": [] },
     "poi": {
       "id": 47954,
       "slug": "cappella-di-santa-teresa",
@@ -961,13 +987,13 @@ curl "http://localhost:8091/api/v1/pois/search?region=Sicilia&per_page=5"</code>
 }</code></pre>
 
             <h3><span class="method get">GET</span> <span class="path">/api/v1/pictures/{id}/view</span></h3>
-            <p>Dettaglio immagine con <code>caption</code>, coordinate EXIF <code>exif_lat</code>/<code>exif_lng</code>, <code>likes</code>, <code>comments</code> e <code>bookmarks</code>.</p>
+            <p>Dettaglio immagine con <code>caption</code>, coordinate EXIF <code>exif_lat</code>/<code>exif_lng</code>, il luogo in <code>poi</code>, l'autore in <code>user</code>, <code>likes</code>, <code>comments</code> (vedi <a href="#commenti">Commenti</a>) e <code>bookmarks</code>. <code>user</code> è <code>null</code> per le foto del catalogo. Per sapere se l'utente corrente ha messo like o salvato la foto, cerca il suo id in <code>likes.users</code> e <code>bookmarks.users</code>, che contengono gli ultimi 20 utenti.</p>
 
             <h3><span class="method post">POST</span> <span class="path">/api/v1/pictures/upload</span></h3>
             <p>Upload multipart dell'asset immagine usando <code>System\Models\File</code> di Winter CMS. Campo file richiesto: <code>picture</code> oppure <code>file</code>. Estensioni accettate: <code>jpg</code>, <code>jpeg</code>, <code>png</code>, <code>webp</code>, <code>heic</code>, <code>heif</code>. Risponde con <code>system_file_id</code>, <code>url</code>/<code>picture</code> e coordinate EXIF estratte, se presenti.</p>
 
-            <h3><span class="method post">POST</span> <span class="path">/api/v1/pictures/create</span></h3>
-            <p>Crea e persiste una foto per un <code>poi_id</code>. Accetta JSON con <code>picture</code> URL, <code>system_file_id</code> restituito dall'upload, oppure multipart con file <code>picture</code>/<code>file</code>. Campi opzionali: <code>caption</code> massimo 500 caratteri, <code>exif_lat</code>, <code>exif_lng</code> oppure <code>exif_gps.lat</code>/<code>exif_gps.lng</code>. Se il multipart contiene coordinate EXIF reali, vengono usate come fallback quando le coordinate non sono passate dal client.</p>
+            <h3><span class="method post">POST</span> <span class="path">/api/v1/pictures/create</span> <span class="badge auth">Auth</span></h3>
+            <p>Crea e persiste una foto per un <code>poi_id</code>. L'autore è l'utente del token: un <code>user_id</code> nella richiesta viene ignorato e senza token la risposta è <code>401</code>. Accetta JSON con <code>picture</code> URL, <code>system_file_id</code> restituito dall'upload, oppure multipart con file <code>picture</code>/<code>file</code>. Campi opzionali: <code>caption</code> massimo 500 caratteri, <code>exif_lat</code>, <code>exif_lng</code> oppure <code>exif_gps.lat</code>/<code>exif_gps.lng</code>. Se il multipart contiene coordinate EXIF reali, vengono usate come fallback quando le coordinate non sono passate dal client.</p>
 
             <h3><span class="method post">POST</span> <span class="path">/api/v1/pictures/{id}/like</span> <span class="badge auth">Auth</span></h3>
             <p>Aggiunge un like alla foto per l'utente corrente. <code>DELETE</code> sullo stesso path rimuove il like. Risponde con <code>liked</code> e <code>likes_num</code>.</p>
@@ -976,12 +1002,13 @@ curl "http://localhost:8091/api/v1/pois/search?region=Sicilia&per_page=5"</code>
             <p>Salva una foto nei bookmark dell'utente corrente. Campo opzionale: <code>folder_id</code>. <code>DELETE</code> sullo stesso path rimuove il bookmark.</p>
 
             <h3><span class="method delete">DELETE</span> <span class="path">/api/v1/pictures/{id}/delete</span> <span class="badge auth">Auth</span></h3>
-            <p>Elimina solo se lo user proprietario della foto coincide con l'utente corrente.</p>
+            <p>Solo l'autore, riconosciuto dal token, può eliminare la foto. <code>401</code> senza token, <code>403</code> per la foto di un altro utente o del catalogo, <code>404</code> se non esiste.</p>
         </section>
 
         <section>
-            <h2>Comments &amp; Reviews</h2>
+            <h2 id="commenti">Comments &amp; Reviews</h2>
             <p>Commenti e recensioni condividono la stessa entità. Il campo <code>kind</code> discrimina il tipo: <code>comment</code> (default) o <code>review</code>. Le recensioni accettano un campo opzionale <code>rating</code> (intero 1–5). Ogni record contiene <code>id</code>, <code>kind</code>, <code>user</code>, <code>comment_text</code>, <code>rating</code>, <code>comment_date</code>, <code>likes_num</code>, <code>likes</code>, <code>comments_num</code> e <code>comments</code> per le risposte.</p>
+            <p>I commenti si leggono in <code>comments.comments</code> del dettaglio di un POI (<code>/pois/{id|slug}/view</code>) o di una foto (<code>/pictures/{id}/view</code>), dal più vecchio, con le risposte annidate. <code>num_comments</code> del POI e <code>comments_num</code> della foto li contano, risposte comprese. Quelli nascosti dalle segnalazioni non compaiono, e nemmeno le loro risposte. <code>user</code> è l'autore, <code>null</code> se il suo account non esiste più; <code>comment_date</code> è in ISO 8601.</p>
 
             <h3><span class="method post">POST</span> <span class="path">/api/v1/comments/{id}/create</span> <span class="badge auth">Auth</span></h3>
             <p>Crea un commento o una recensione sul target indicato da <code>{id}</code> (<code>target_type</code>: <code>poi</code> o <code>picture</code>, default <code>poi</code>). Per le risposte passare <code>parent_id</code>. Il campo <code>rating</code> è accettato solo se <code>kind=review</code>.</p>
@@ -1006,7 +1033,7 @@ curl "http://localhost:8091/api/v1/pois/search?region=Sicilia&per_page=5"</code>
 }</code></pre>
 
             <h3><span class="method post">POST</span> <span class="path">/api/v1/comments/{id}/like</span> <span class="badge auth">Auth</span></h3>
-            <p>Aggiunge un like al commento per l'utente corrente. <code>DELETE</code> sullo stesso path rimuove il like. Risponde con <code>liked</code> e <code>likes_num</code>.</p>
+            <p>Aggiunge un like al commento per l'utente corrente. <code>DELETE</code> sullo stesso path rimuove il like. Risponde con <code>liked</code> e <code>likes_num</code>, <code>404</code> se il commento non esiste.</p>
 
             <h3><span class="method delete">DELETE</span> <span class="path">/api/v1/comments/{id}/delete</span> <span class="badge auth">Auth</span></h3>
             <p>Elimina solo se il commento appartiene all'utente autenticato.</p>
@@ -1056,7 +1083,7 @@ const { logged } = await fetch('/api/v1/users/check', {
         <section>
             <h2>Social Users</h2>
             <h3><span class="method get">GET</span> <span class="path">/api/v1/users/{id}/profile</span></h3>
-            <p>Profilo pubblico con follower, following, contatori commenti, foto, bookmark, badge e <code>ranking</code>.</p>
+            <p>Profilo pubblico con contatori di commenti (<code>num_comments</code>), foto (<code>num_pics</code>) e bookmark (<code>num_bookmarks</code>) dell'utente, badge e <code>ranking</code>. Gli utenti non possono ancora seguirsi: <code>num_followers</code> e <code>num_followeds</code> valgono <code>0</code>, <code>followers</code> e <code>followeds</code> sono vuoti.</p>
             <p><code>username</code> è il nome pubblico dell'utente richiesto. Per gli account senza un nome pubblico, inclusi quelli che usano l'email come username, l'API restituisce <code>utente-{id}</code>. <code>avatar</code> è l'URL dell'avatar pubblico oppure <code>null</code>. Per un profilo non disponibile l'endpoint restituisce <code>404</code>.</p>
             <pre><code>{
   "id": 5,
@@ -1071,7 +1098,7 @@ const { logged } = await fetch('/api/v1/users/check', {
             <p><code>authority</code> aumenta/diminuisce al like/unlike ricevuto sui propri commenti. <code>photography</code> aumenta/diminuisce al like/unlike ricevuto sulle proprie foto. I self-like non contano. Il valore minimo è 0.</p>
 
             <h3><span class="method get">GET</span> <span class="path">/api/v1/users/{id}/pictures</span></h3>
-            <p>Foto caricate dall'utente.</p>
+            <p>Le ultime 50 foto caricate dall'utente, dalla più recente. <code>data</code> è vuoto se non ne ha.</p>
 
             <h3><span class="method get">GET</span> <span class="path">/api/v1/users/my/pictures</span> <span class="badge auth">Auth</span></h3>
             <p>Foto dell'utente autenticato. Con <code>poi_id</code> (intero positivo) restituisce in <code>data</code> fino a 50 foto effettivamente caricate dall'utente per quel luogo, dalla più recente. Se l'utente non ha foto per il luogo, <code>data</code> è vuoto. Un valore non valido restituisce <code>422</code>.</p>
@@ -1082,7 +1109,7 @@ const { logged } = await fetch('/api/v1/users/check', {
             <p>Bozze e proposte di nuovi POI dell'utente autenticato: vedi <a href="#proposte-poi">Proporre un nuovo POI</a>.</p>
 
             <h3><span class="method get">GET</span> <span class="path">/api/v1/users/my/bookmarks</span> <span class="badge auth">Auth</span></h3>
-            <p>Bookmark dell'utente autenticato, divisi in <code>pois</code>, <code>pictures</code>, <code>itineraries</code> e <code>folders</code>.</p>
+            <p>Bookmark dell'utente autenticato, divisi in <code>pois</code>, <code>pictures</code>, <code>itineraries</code> e <code>folders</code> (le sue collection, con il numero di elementi in <code>bookmarks_num</code>). Per un utente che non ha salvato nulla le liste sono vuote.</p>
 
             <h3><span class="method post">POST</span> <span class="path">/api/v1/bookmarks/create</span> <span class="badge auth">Auth</span></h3>
             <p>Crea un bookmark generico. Campo <code>target_type</code>: <code>poi</code>, <code>picture</code> o <code>itinerary</code>. Campo <code>target_id</code> obbligatorio. <code>folder_id</code> opzionale. <code>DELETE /api/v1/bookmarks/delete</code> rimuove lo stesso target.</p>

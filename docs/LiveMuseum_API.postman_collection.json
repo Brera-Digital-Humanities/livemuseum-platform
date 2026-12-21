@@ -1889,10 +1889,12 @@
                   "pm.test('story is null or a published editorial sheet', function () {",
                   "  var json = pm.response.json();",
                   "  pm.expect(json).to.have.property('story');",
+                  "  pm.expect(json.preview).to.eql(false);",
                   "  if (json.story !== null) {",
                   "    pm.expect(json.story).to.include.keys('id', 'slug', 'title', 'author', 'abstract', 'cover_image_url', 'cover_caption', 'featured_image_url', 'tags', 'blocks', 'sources', 'photo_sources', 'published_at', 'updated_at');",
                   "    pm.expect(json.story.blocks).to.be.an('array');",
                   "    pm.expect(json.story.tags).to.be.an('array');",
+                  "    pm.expect(json.story.is_published).to.eql(true);",
                   "    json.story.blocks.forEach(function (block) {",
                   "      pm.expect(block).to.have.property('type');",
                   "    });",
@@ -1956,10 +1958,12 @@
                   "pm.test('story is null or a published editorial sheet', function () {",
                   "  var json = pm.response.json();",
                   "  pm.expect(json).to.have.property('story');",
+                  "  pm.expect(json.preview).to.eql(false);",
                   "  if (json.story !== null) {",
                   "    pm.expect(json.story).to.include.keys('id', 'slug', 'title', 'author', 'abstract', 'cover_image_url', 'cover_caption', 'featured_image_url', 'tags', 'blocks', 'sources', 'photo_sources', 'published_at', 'updated_at');",
                   "    pm.expect(json.story.blocks).to.be.an('array');",
                   "    pm.expect(json.story.tags).to.be.an('array');",
+                  "    pm.expect(json.story.is_published).to.eql(true);",
                   "    json.story.blocks.forEach(function (block) {",
                   "      pm.expect(block).to.have.property('type');",
                   "    });",
@@ -1992,6 +1996,117 @@
               ]
             },
             "description": "POI detail by id or slug. Includes the place data (website, social_links, related_links, external_links, opening_days_info, opening_hours_info, tickets_info, booking_info, guided_tour_info) and `story`: the published editorial sheet ({title, author, abstract, cover_image_url, cover_caption, tags[], blocks[], sources, photo_sources}) or null. Every POI object (lists too) has `story_updated_at`: last change of the sheet visible in the API (ISO 8601 or null), to know when to reload the detail. Block types: heading, subheading, paragraph, image, gallery, media_text, quote, table. See docs/api.html."
+          },
+          "response": []
+        },
+        {
+          "name": "View POI preview (drafts included)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// previewKey is empty until you paste the one of a link opened by \"Anteprima sul sito\"",
+                  "var hasKey = !!pm.collectionVariables.get('previewKey');",
+                  "pm.test('status is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "(hasKey ? pm.test : pm.test.skip)('the key is accepted', function () {",
+                  "  pm.expect(pm.response.json().preview).to.eql(true);",
+                  "  pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store');",
+                  "});",
+                  "(hasKey ? pm.test : pm.test.skip)('with a sheet, drafts included, schedaType is livemuseum', function () {",
+                  "  var json = pm.response.json();",
+                  "  pm.expect(json).to.have.property('story');",
+                  "  if (json.story !== null) {",
+                  "    pm.expect(json.story.is_published).to.be.a('boolean');",
+                  "    pm.expect(json.schedaType).to.eql('livemuseum');",
+                  "  }",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/pois/{{previewPoiId}}/view?preview_key={{previewKey}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "pois",
+                "{{previewPoiId}}",
+                "view"
+              ],
+              "query": [
+                {
+                  "key": "preview_key",
+                  "value": "{{previewKey}}"
+                }
+              ]
+            },
+            "description": "POI detail with the unpublished editorial sheet. In the backend open a POI or a sheet, click \"Anteprima sul sito\" and copy from the URL that opens, /places/{id}-{slug}?preview_key=..., the id into the collection variable previewPoiId and the key into previewKey. With the right key: preview is true, story is returned even when it is a draft (story.is_published false) and schedaType is already livemuseum. The frontend only forwards the key it finds in the page URL. The key is valid for one POI and changes with its slug. See docs/api.html."
+          },
+          "response": []
+        },
+        {
+          "name": "View POI preview with a wrong key",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('a wrong key is not an error', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().preview).to.eql(false);",
+                  "});",
+                  "pm.test('drafts are not returned', function () {",
+                  "  var story = pm.response.json().story;",
+                  "  if (story !== null) pm.expect(story.is_published).to.eql(true);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/pois/{{previewPoiId}}/view?preview_key=wrong-key",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "pois",
+                "{{previewPoiId}}",
+                "view"
+              ],
+              "query": [
+                {
+                  "key": "preview_key",
+                  "value": "wrong-key"
+                }
+              ]
+            },
+            "description": "A missing or wrong preview_key is not an error: the response is the public one, with preview false and no drafts."
           },
           "response": []
         },
@@ -2250,6 +2365,13 @@
                   "pm.test('response is json', function () {",
                   "  pm.response.to.be.withBody;",
                   "  pm.expect(function () { pm.response.json(); }).not.to.throw();",
+                  "});",
+                  "pm.test('real author or none, and the POI of the photo', function () {",
+                  "  var json = pm.response.json();",
+                  "  pm.expect(json).to.have.property('user'); // null for the catalogue images",
+                  "  if (json.user !== null) pm.expect(json.user).to.include.keys('id', 'username', 'avatar');",
+                  "  pm.expect(json.poi).to.have.property('id');",
+                  "  pm.expect(json.comments.comments.length).to.be.at.most(json.comments_num);",
                   "});"
                 ],
                 "type": "text/javascript"
@@ -2362,6 +2484,14 @@
                   "    pm.expect(json).to.have.property('exif_lat');",
                   "    pm.expect(json).to.have.property('exif_lng');",
                   "  }",
+                  "});",
+                  "pm.test('the author is the logged-in user, not a demo one', function () {",
+                  "  if (pm.response.code === 201) {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.user).to.include.keys('id', 'username', 'avatar');",
+                  "    pm.expect(json.user.username).not.to.include('@');",
+                  "    pm.collectionVariables.set('pictureId', String(json.id));",
+                  "  }",
                   "});"
                 ],
                 "type": "text/javascript"
@@ -2399,8 +2529,56 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"poi_id\": \"{{poiId}}\",\n  \"picture\": \"{{pictureUrl}}\",\n  \"user_id\": \"{{currentUserId}}\",\n  \"caption\": \"Vista caricata dall'app\",\n  \"exif_lat\": \"42.4007760\",\n  \"exif_lng\": \"13.3057690\"\n}"
+              "raw": "{\n  \"poi_id\": \"{{poiId}}\",\n  \"picture\": \"{{pictureUrl}}\",\n  \"caption\": \"Vista caricata dall'app\",\n  \"exif_lat\": \"42.4007760\",\n  \"exif_lng\": \"13.3057690\"\n}"
+            },
+            "description": "Login required: the author is the user of the token, a user_id in the body is ignored. 401 without a valid token. Saves the new id in pictureId for the next requests."
+          },
+          "response": []
+        },
+        {
+          "name": "Create picture without login returns 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('login is required', function () {",
+                  "  pm.response.to.have.status(401);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
             }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"poi_id\": \"{{poiId}}\",\n  \"picture\": \"{{pictureUrl}}\",\n  \"user_id\": 1\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/pictures/create",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "pictures",
+                "create"
+              ]
+            },
+            "description": "user_id is not a login: the request is refused."
           },
           "response": []
         },
@@ -2437,7 +2615,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/pictures/{{pictureId}}/like?user_id={{currentUserId}}",
+              "raw": "{{baseUrl}}/api/v1/pictures/{{pictureId}}/like",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -2447,12 +2625,6 @@
                 "pictures",
                 "{{pictureId}}",
                 "like"
-              ],
-              "query": [
-                {
-                  "key": "user_id",
-                  "value": "{{currentUserId}}"
-                }
               ]
             },
             "description": " Updates author's ranking (authority for comments, photography for pictures). Self-likes ignored."
@@ -2492,7 +2664,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/pictures/{{pictureId}}/like?user_id={{currentUserId}}",
+              "raw": "{{baseUrl}}/api/v1/pictures/{{pictureId}}/like",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -2502,12 +2674,6 @@
                 "pictures",
                 "{{pictureId}}",
                 "like"
-              ],
-              "query": [
-                {
-                  "key": "user_id",
-                  "value": "{{currentUserId}}"
-                }
               ]
             },
             "description": " Updates author's ranking (authority for comments, photography for pictures). Self-likes ignored."
@@ -2565,7 +2731,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"user_id\": \"{{currentUserId}}\",\n  \"folder_id\": \"{{folderId}}\"\n}"
+              "raw": "{\n  \"folder_id\": \"{{folderId}}\"\n}"
             }
           },
           "response": []
@@ -2603,7 +2769,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/pictures/{{pictureId}}/bookmark?user_id={{currentUserId}}",
+              "raw": "{{baseUrl}}/api/v1/pictures/{{pictureId}}/bookmark",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -2613,14 +2779,52 @@
                 "pictures",
                 "{{pictureId}}",
                 "bookmark"
-              ],
-              "query": [
-                {
-                  "key": "user_id",
-                  "value": "{{currentUserId}}"
-                }
               ]
             }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete picture without login returns 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('login is required', function () {",
+                  "  pm.response.to.have.status(401);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/pictures/{{pictureId}}/delete",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "pictures",
+                "{{pictureId}}",
+                "delete"
+              ]
+            },
+            "description": "Nothing is deleted without the token of the author."
           },
           "response": []
         },
@@ -2657,7 +2861,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/pictures/{{pictureId}}/delete?user_id={{currentUserId}}",
+              "raw": "{{baseUrl}}/api/v1/pictures/{{pictureId}}/delete",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -2667,14 +2871,9 @@
                 "pictures",
                 "{{pictureId}}",
                 "delete"
-              ],
-              "query": [
-                {
-                  "key": "user_id",
-                  "value": "{{currentUserId}}"
-                }
               ]
-            }
+            },
+            "description": "Login required: only the author can delete a photo (403 for the others and for the catalogue images, 401 without a valid token)."
           },
           "response": []
         }
@@ -2696,6 +2895,14 @@
                   "pm.test('response is json', function () {",
                   "  pm.response.to.be.withBody;",
                   "  pm.expect(function () { pm.response.json(); }).not.to.throw();",
+                  "});",
+                  "pm.test('the author is the logged-in user, not a demo one', function () {",
+                  "  if (pm.response.code === 201) {",
+                  "    var json = pm.response.json();",
+                  "    pm.expect(json.user).to.include.keys('id', 'username', 'avatar');",
+                  "    pm.expect(json.user.username).not.to.include('@');",
+                  "    pm.collectionVariables.set('commentId', String(json.id));",
+                  "  }",
                   "});"
                 ],
                 "type": "text/javascript"
@@ -2734,8 +2941,9 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"comment_text\": \"Commento mock dalla collection Postman.\",\n  \"user_id\": \"{{currentUserId}}\"\n}"
-            }
+              "raw": "{\n  \"comment_text\": \"Commento di prova dalla collection Postman.\"\n}"
+            },
+            "description": "Login required: the author is the user of the token. target_type is poi (default) or picture. Saves the new id in commentId for the next requests."
           },
           "response": []
         },
@@ -2772,7 +2980,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/comments/{{commentId}}/like?user_id={{currentUserId}}",
+              "raw": "{{baseUrl}}/api/v1/comments/{{commentId}}/like",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -2782,12 +2990,6 @@
                 "comments",
                 "{{commentId}}",
                 "like"
-              ],
-              "query": [
-                {
-                  "key": "user_id",
-                  "value": "{{currentUserId}}"
-                }
               ]
             },
             "description": " Updates author's ranking (authority for comments, photography for pictures). Self-likes ignored."
@@ -2827,7 +3029,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/comments/{{commentId}}/like?user_id={{currentUserId}}",
+              "raw": "{{baseUrl}}/api/v1/comments/{{commentId}}/like",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -2837,12 +3039,6 @@
                 "comments",
                 "{{commentId}}",
                 "like"
-              ],
-              "query": [
-                {
-                  "key": "user_id",
-                  "value": "{{currentUserId}}"
-                }
               ]
             },
             "description": " Updates author's ranking (authority for comments, photography for pictures). Self-likes ignored."
@@ -2900,7 +3096,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"comment_text\": \"Commento aggiornato dalla collection Postman.\",\n  \"owner_user_id\": \"{{currentUserId}}\",\n  \"user_id\": \"{{currentUserId}}\"\n}"
+              "raw": "{\n  \"comment_text\": \"Commento aggiornato dalla collection Postman.\"\n}"
             }
           },
           "response": []
@@ -2938,7 +3134,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/comments/{{commentId}}/delete?owner_user_id={{currentUserId}}&user_id={{currentUserId}}",
+              "raw": "{{baseUrl}}/api/v1/comments/{{commentId}}/delete",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -2948,16 +3144,6 @@
                 "comments",
                 "{{commentId}}",
                 "delete"
-              ],
-              "query": [
-                {
-                  "key": "owner_user_id",
-                  "value": "{{currentUserId}}"
-                },
-                {
-                  "key": "user_id",
-                  "value": "{{currentUserId}}"
-                }
               ]
             }
           },
@@ -3218,7 +3404,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"target_type\": \"poi\",\n  \"target_id\": \"{{poiId}}\",\n  \"folder_id\": \"{{folderId}}\",\n  \"user_id\": \"{{currentUserId}}\"\n}"
+              "raw": "{\n  \"target_type\": \"poi\",\n  \"target_id\": \"{{poiId}}\",\n  \"folder_id\": \"{{folderId}}\"\n}"
             }
           },
           "response": []
@@ -3256,7 +3442,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/bookmarks/delete?target_type=poi&target_id={{poiId}}&user_id={{currentUserId}}",
+              "raw": "{{baseUrl}}/api/v1/bookmarks/delete?target_type=poi&target_id={{poiId}}",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -3274,10 +3460,6 @@
                 {
                   "key": "target_id",
                   "value": "{{poiId}}"
-                },
-                {
-                  "key": "user_id",
-                  "value": "{{currentUserId}}"
                 }
               ]
             }
@@ -3317,7 +3499,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/v1/users/my/badges?user_id={{currentUserId}}",
+              "raw": "{{baseUrl}}/api/v1/users/my/badges",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -3327,12 +3509,6 @@
                 "users",
                 "my",
                 "badges"
-              ],
-              "query": [
-                {
-                  "key": "user_id",
-                  "value": "{{currentUserId}}"
-                }
               ]
             }
           },
@@ -3351,7 +3527,8 @@
                   "pm.test('response is json', function () {",
                   "  pm.response.to.be.withBody;",
                   "  pm.expect(function () { pm.response.json(); }).not.to.throw();",
-                  "});"
+                  "});",
+                  "if (pm.response.code === 201) { pm.collectionVariables.set('folderId', String(pm.response.json().id)); }"
                 ],
                 "type": "text/javascript"
               }
@@ -3390,6 +3567,53 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"name\": \"Giro Milano\",\n  \"is_public\": true\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "View bookmark folder",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status is 200', function () {",
+                  "  pm.expect([200]).to.include(pm.response.code);",
+                  "});",
+                  "pm.test('response is json', function () {",
+                  "  pm.response.to.be.withBody;",
+                  "  pm.expect(function () { pm.response.json(); }).not.to.throw();",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/users/folders/{{folderId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "users",
+                "folders",
+                "{{folderId}}"
+              ]
             }
           },
           "response": []
@@ -3495,53 +3719,6 @@
                 "folders",
                 "{{folderId}}",
                 "delete"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "View bookmark folder",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('status is 200', function () {",
-                  "  pm.expect([200]).to.include(pm.response.code);",
-                  "});",
-                  "pm.test('response is json', function () {",
-                  "  pm.response.to.be.withBody;",
-                  "  pm.expect(function () { pm.response.json(); }).not.to.throw();",
-                  "});"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/users/folders/{{folderId}}",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "api",
-                "v1",
-                "users",
-                "folders",
-                "{{folderId}}"
               ]
             }
           },
@@ -3986,8 +4163,7 @@
           "}",
           "if (!pm.collectionVariables.get('lat')) { pm.collectionVariables.set('lat', '45.4642'); }",
           "if (!pm.collectionVariables.get('lng')) { pm.collectionVariables.set('lng', '9.1900'); }",
-          "if (!pm.collectionVariables.get('poisApiKey')) { pm.collectionVariables.set('poisApiKey', 'livemuseum-pois-dev-key'); }",
-          "if (!pm.collectionVariables.get('currentUserId')) { pm.collectionVariables.set('currentUserId', '1'); }"
+          "if (!pm.collectionVariables.get('poisApiKey')) { pm.collectionVariables.set('poisApiKey', 'livemuseum-pois-dev-key'); }"
         ],
         "type": "text/javascript"
       }
@@ -4100,6 +4276,16 @@
       "type": "string"
     },
     {
+      "key": "previewPoiId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "previewKey",
+      "value": "",
+      "type": "string"
+    },
+    {
       "key": "poiSearch",
       "value": "Amiternum",
       "type": "string"
@@ -4135,13 +4321,8 @@
       "type": "string"
     },
     {
-      "key": "currentUserId",
-      "value": "1",
-      "type": "string"
-    },
-    {
       "key": "folderId",
-      "value": "701",
+      "value": "",
       "type": "string"
     },
     {

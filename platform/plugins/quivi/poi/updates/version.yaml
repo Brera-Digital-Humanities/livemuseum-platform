@@ -93,3 +93,6 @@
 1.0.32:
     - 'CSV imports can overwrite existing POIs by id'
     - poi_imports_update_mode.php
+1.0.33:
+    - 'Bookmarks saved in the demo collections move to real ones'
+    - bookmark_demo_folders.php

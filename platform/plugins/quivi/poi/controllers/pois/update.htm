@@ -34,6 +34,13 @@
                     class="btn btn-default">
                     Salva e chiudi
                 </button>
+                <a
+                    href="<?= Backend::url('quivi/poi/pois/preview/' . $formModel->id) ?>"
+                    target="_blank"
+                    class="btn btn-default wn-icon-external-link"
+                    title="Apre la pagina del POI sul sito pubblico, con la scheda editoriale anche se è in bozza. Mostra l'ultima versione salvata: salva prima di aprirla.">
+                    Anteprima sul sito
+                </a>
                 <span class="btn-text">
                     oppure <a href="<?= Backend::url('quivi/poi/pois') ?>">Annulla</a>
                 </span>

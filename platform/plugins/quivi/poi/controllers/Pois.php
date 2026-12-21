@@ -2,6 +2,10 @@
 
 use Backend\Classes\Controller;
 use BackendMenu;
+use Flash;
+use Quivi\Poi\Classes\PublicPreview;
+use Quivi\Poi\Models\Poi;
+use Redirect;
 use Winter\Storm\Exception\ApplicationException;
 
 class Pois extends Controller
@@ -80,6 +84,27 @@ class Pois extends Controller
     public function update_onSave($recordId = null)
     {
         return $this->asExtension('FormController')->update_onSave($recordId);
+    }
+
+    /**
+     * "Anteprima sul sito": the link is built on click and not in the form, because its
+     * key depends on the slug, which can change with a save that doesn't reload the page.
+     */
+    public function preview($recordId = null)
+    {
+        $poi = Poi::find((int) $recordId);
+        if (!$poi) {
+            Flash::error('Il POI non esiste o è stato eliminato.');
+            return Redirect::to($this->actionUrl(''));
+        }
+
+        $url = PublicPreview::url($poi);
+        if (!$url) {
+            Flash::error('Anteprima non disponibile: manca FRONTEND_URL nella configurazione (.env).');
+            return Redirect::to($this->actionUrl('update', $poi->id));
+        }
+
+        return Redirect::away($url);
     }
 
     public function update_onDelete($recordId = null)

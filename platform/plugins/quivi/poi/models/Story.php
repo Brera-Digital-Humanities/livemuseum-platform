@@ -194,7 +194,7 @@ class Story extends Model
     //
 
     /**
-     * Published sheet as returned by the API. Blocks are {"type": code, ...fields};
+     * Sheet as returned by the API (drafts only in preview). Blocks are {"type": code, ...fields};
      * the shape of each block follows its fields in blocks.yaml.
      */
     public function toApiArray()
@@ -215,6 +215,7 @@ class Story extends Model
             'blocks' => static::apiBlocks($this->content),
             'sources' => static::apiLinks($this->sources),
             'photo_sources' => static::apiLinks($this->photo_sources),
+            'is_published' => (bool) $this->is_published,
             'published_at' => $this->published_at ? $this->published_at->format('c') : null,
             'updated_at' => $this->updated_at ? $this->updated_at->format('c') : null,
         ];
