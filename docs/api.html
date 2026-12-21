@@ -462,7 +462,22 @@ curl -s http://localhost:8091/api/v1/users/check
 
         <section>
             <h2>Point Of Interest</h2>
-            <p>Rotte POI basate sui dati reali importati in <code>quivi_poi_pois</code>. I bookmark sostituiscono il concetto precedente di saved. Ogni POI mantiene lo stile del servizio <code>/api/culturalSites</code> con <code>id_opendata</code>, <code>type</code>, <code>title</code>, indirizzo, coordinate <code>lat</code>/<code>lng</code>, <code>image_url</code>, <code>services</code> e <code>schedaType</code>. <code>image_url</code> restituisce l'URL pubblico dell'immagine allegata sincronizzata quando presente; altrimenti resta l'URL sorgente importato o il fallback. <code>schedaType</code> e un enum: <code>base</code>, <code>unlockable</code>, <code>livemuseum</code>, <code>community</code>. Per i dati non ancora modellati, come immagini utente, contatori e alcuni dettagli di apertura (<code>days_open</code>, <code>hours_open</code>), restano fallback provvisori. Ogni POI contiene <code>id</code> e <code>slug</code>; il dettaglio accetta entrambi.</p>
+            <p>Rotte POI basate sui dati reali importati in <code>quivi_poi_pois</code>. I bookmark sostituiscono il concetto precedente di saved. Ogni POI mantiene lo stile del servizio <code>/api/culturalSites</code> con <code>id_opendata</code>, <code>type</code>, <code>title</code>, indirizzo, coordinate <code>lat</code>/<code>lng</code>, <code>image_url</code>, <code>services</code> e <code>schedaType</code>. <code>image_url</code> restituisce l'URL pubblico dell'immagine allegata sincronizzata quando presente; altrimenti resta l'URL sorgente importato o il fallback. Per i dati non ancora modellati, come immagini utente, contatori e alcuni dettagli di apertura (<code>days_open</code>, <code>hours_open</code>), restano fallback provvisori. Ogni POI contiene <code>id</code> e <code>slug</code>; il dettaglio accetta entrambi.</p>
+            <p id="scheda-origine">Ogni POI indica il tipo di scheda (<code>schedaType</code>) e chi lo ha inserito (<code>origin</code>). Entrambi si possono usare come filtro in <code>/pois/search</code>, <code>/pois/list</code>, <code>/pois/pins</code>, <code>/pois/cluster</code> e <code>/pois/all</code> con <code>page</code>; un valore non previsto restituisce <code>422</code>.</p>
+            <table>
+                <thead><tr><th>Campo</th><th>Valore</th><th>Significato</th></tr></thead>
+                <tbody>
+                    <tr><td rowspan="3"><code>schedaType</code></td><td><code>base</code></td><td>Scheda base: il POI non ha una scheda editoriale pubblicata.</td></tr>
+                    <tr><td><code>livemuseum</code></td><td><strong>Scheda valorizzata</strong>: il POI ha una scheda editoriale pubblicata (<code>story</code> nel dettaglio). Si aggiorna da solo: torna <code>base</code> se la scheda viene ritirata, eliminata o spostata su un altro POI. Nel filtro si può scrivere anche <code>valorizzata</code>.</td></tr>
+                    <tr><td><code>unlockable</code>, <code>community</code></td><td>Previsti, ma oggi non assegnati in automatico.</td></tr>
+                    <tr><td rowspan="2"><code>origin</code></td><td><code>user</code></td><td>Inserito da un utente dell'app.</td></tr>
+                    <tr><td><code>catalog</code></td><td>Tutti gli altri: open data, importazioni CSV, backend.</td></tr>
+                </tbody>
+            </table>
+            <pre><code># Schede valorizzate
+curl "{{baseUrl}}/api/v1/pois/search?schedaType=valorizzata"
+# Chiese inserite dagli utenti
+curl "{{baseUrl}}/api/v1/pois/search?category=Chiesa&amp;origin=user"</code></pre>
             <p>Dati del luogo inseriti dalla redazione nel backend, presenti in ogni oggetto POI (liste, ricerca, dettaglio). Le liste sono vuote e i testi <code>null</code> quando il dato manca:</p>
             <table>
                 <thead><tr><th>Campo</th><th>Tipo</th><th>Note</th></tr></thead>
@@ -490,7 +505,8 @@ curl -s http://localhost:8091/api/v1/users/check
                     <tr><td><code>bbox</code></td><td>Si *</td><td>Viewport: <code>south,west,north,east</code> (es. <code>41.8,12.3,42.1,12.7</code>). Alternativo a <code>lat/lng</code>.</td></tr>
                     <tr><td><code>limit</code></td><td>No</td><td>Numero risultati. Default 100, max 500.</td></tr>
                     <tr><td><code>category</code></td><td>No</td><td>Filtra per categoria (es. <code>Chiesa</code>, <code>Museo</code>). Valori disponibili da <code>/pois/categories</code>.</td></tr>
-                    <tr><td><code>schedaType</code></td><td>No</td><td>Filtra per tipo scheda: <code>base</code>, <code>unlockable</code>, <code>livemuseum</code>, <code>community</code>.</td></tr>
+                    <tr><td><code>schedaType</code></td><td>No</td><td>Filtra per tipo scheda: <code>base</code>, <code>livemuseum</code> (o <code>valorizzata</code>), <code>unlockable</code>, <code>community</code>.</td></tr>
+                    <tr><td><code>origin</code></td><td>No</td><td><code>user</code> (inseriti dagli utenti) o <code>catalog</code> (tutti gli altri).</td></tr>
                     <tr><td><code>withStory</code></td><td>No</td><td><code>1</code> o <code>true</code> seleziona solo i POI con una Story pubblicata.</td></tr>
                     <tr><td><code>type</code></td><td>No</td><td>Filtra per tipologia esatta (es. <code>cappella</code>, <code>chiesa</code>).</td></tr>
                     <tr><td><code>services</code></td><td>No</td><td>Filtra per servizio offerto. Stringa singola o array (es. <code>services[]=Visite+guidate</code>). Valori: <code>Bookshop</code>, <code>Visite guidate</code>, <code>Accesso libero</code>, ecc.</td></tr>
@@ -501,7 +517,7 @@ curl -s http://localhost:8091/api/v1/users/check
             </table>
 
             <h3><span class="method get">GET</span> <span class="path">/api/v1/pois/pins</span></h3>
-            <p>Restituisce i POI geolocalizzati come array JSON in streaming, con i soli campi <code>id</code>, <code>lat</code>, <code>lng</code>. Puoi combinare i filtri opzionali <code>category</code> (il valore <code>name_it</code> da <code>/pois/categories</code>), <code>schedaType</code> (<code>base</code>, <code>unlockable</code>, <code>livemuseum</code>, <code>community</code>) e <code>withStory=1</code> per i soli POI con Story pubblicata. Senza filtri restituisce tutti i pin.</p>
+            <p>Restituisce i POI geolocalizzati come array JSON in streaming, con i soli campi <code>id</code>, <code>lat</code>, <code>lng</code>. Puoi combinare i filtri opzionali <code>category</code> (il valore <code>name_it</code> da <code>/pois/categories</code>), <a href="#scheda-origine"><code>schedaType</code> e <code>origin</code></a> e <code>withStory=1</code> per i soli POI con Story pubblicata. Senza filtri restituisce tutti i pin.</p>
             <pre><code>curl "{{baseUrl}}/api/v1/pois/pins?category=Museo&amp;schedaType=base"</code></pre>
             <pre><code>[{"id":1,"lat":42.400776,"lng":13.305769},{"id":2,"lat":41.889111,"lng":13.473806},...]
 </code></pre>
@@ -513,7 +529,7 @@ curl -s http://localhost:8091/api/v1/users/check
                 <tbody>
                     <tr><td><code>bbox</code></td><td>Si</td><td>Viewport: <code>south,west,north,east</code>.</td></tr>
                     <tr><td><code>zoom</code></td><td>Si</td><td>Livello zoom mappa (1–20). Determina la dimensione della cella di clustering.</td></tr>
-                    <tr><td><code>category</code>, <code>schedaType</code>, <code>withStory</code>, <code>services</code>, <code>city</code>, <code>province</code>, <code>region</code></td><td>No</td><td>Stessi filtri di <code>pois/list</code>, applicati prima del clustering.</td></tr>
+                    <tr><td><code>category</code>, <code>schedaType</code>, <code>origin</code>, <code>withStory</code>, <code>services</code>, <code>city</code>, <code>province</code>, <code>region</code></td><td>No</td><td>Stessi filtri di <code>pois/list</code>, applicati prima del clustering.</td></tr>
                 </tbody>
             </table>
             <pre><code>curl "http://localhost:8091/api/v1/pois/cluster?bbox=41.85,12.4,42.0,12.6&zoom=10"</code></pre>
@@ -533,6 +549,7 @@ curl -s http://localhost:8091/api/v1/users/check
     "type": "cappella",
     "category_app": "Chiesa",
     "schedaType": "base",
+    "origin": "catalog",
     "title": "Cappella di Santa Teresa del Bambino Gesu",
     "fulladdress": "Via M.A.Colonna 30 - Milano - Milano - Lombardia",
     "address": "Via M.A.Colonna 30",
@@ -608,7 +625,7 @@ curl "http://localhost:8091/api/v1/pois/all" \
 }</code></pre>
 
             <h3><span class="method get">GET</span> <span class="path">/api/v1/pois/highlights</span></h3>
-            <p>Selezione editoriale giornaliera. Restituisce POI <code>scheda_type = livemuseum</code> in ordine casuale deterministico basato sulla data corrente (seed <code>YYYYMMDD</code>) — stessa selezione per tutta la giornata, rotazione automatica a mezzanotte. Se non esistono schede livemuseum, il fallback è sull'intero catalogo.</p>
+            <p>Selezione editoriale giornaliera. Restituisce i POI con scheda valorizzata (<code>livemuseum</code>) in ordine casuale deterministico basato sulla data corrente (seed <code>YYYYMMDD</code>) — stessa selezione per tutta la giornata, rotazione automatica a mezzanotte. Se non esistono schede livemuseum, il fallback è sull'intero catalogo.</p>
             <table>
                 <thead><tr><th>Parametro</th><th>Default</th><th>Note</th></tr></thead>
                 <tbody>
@@ -635,7 +652,8 @@ curl "http://localhost:8091/api/v1/pois/all" \
                     <tr><td><code>page</code></td><td>No</td><td>Numero di pagina (default 1).</td></tr>
                     <tr><td><code>per_page</code> / <code>limit</code></td><td>No</td><td>Elementi per pagina. Default 100, max 500.</td></tr>
                     <tr><td><code>category</code></td><td>No</td><td>Filtra per categoria esatta (es. <code>Chiesa</code>, <code>Museo</code>). Combinabile con <code>q</code>.</td></tr>
-                    <tr><td><code>schedaType</code></td><td>No</td><td><code>base</code>, <code>unlockable</code>, <code>livemuseum</code>, <code>community</code>.</td></tr>
+                    <tr><td><code>schedaType</code></td><td>No</td><td><code>base</code>, <code>livemuseum</code> (o <code>valorizzata</code>), <code>unlockable</code>, <code>community</code>.</td></tr>
+                    <tr><td><code>origin</code></td><td>No</td><td><code>user</code> (inseriti dagli utenti) o <code>catalog</code> (tutti gli altri).</td></tr>
                     <tr><td><code>withStory</code></td><td>No</td><td><code>1</code> o <code>true</code> seleziona solo i POI con una Story pubblicata. Con <code>0</code>, <code>false</code> o parametro assente il filtro è disattivato.</td></tr>
                     <tr><td><code>services</code></td><td>No</td><td>Servizio offerto, stringa o array. Valori da <code>/pois/services</code>.</td></tr>
                     <tr><td><code>city</code></td><td>No</td><td>Filtra per comune esatto (es. <code>Roma</code>).</td></tr>
@@ -674,14 +692,108 @@ curl "http://localhost:8091/api/v1/pois/search?region=Sicilia&per_page=5"</code>
   }
 }</code></pre>
 
-            <h3><span class="method post">POST</span> <span class="path">/api/v1/pois/create</span></h3>
-            <p>Crea un nuovo POI. Campi principali: <code>lat</code>, <code>lng</code>, <code>title</code>, <code>category</code>, <code>descr</code>, <code>image_url</code>. Accetta anche <code>source_url</code> (URL Wikipedia / istituzionale, max 512 char) e <code>license</code> (es. <code>CC BY-SA 4.0</code>). <code>schedaType</code> opzionale, default <code>base</code>. Per compatibilita accetta <code>lon</code>, <code>name</code>, <code>picture</code>.</p>
-            <p>Il server calcola un <code>dedupe_key</code> da titolo, coordinate e citta. Se un POI con la stessa chiave esiste gia, non viene creato un duplicato.</p>
+            <h3 id="proposte-poi">Proporre un nuovo POI: bozza, invio e revisione</h3>
+            <p>Un utente può proporre un luogo che non c'è ancora. La proposta diventa un POI pubblico solo dopo l'approvazione della redazione, nel backend in <strong>LiveMuseum → Proposte utenti</strong>. Fino ad allora non compare in ricerca, mappa, liste e dettaglio.</p>
+            <table>
+                <thead><tr><th><code>status</code></th><th>Significato</th><th>Chi la vede</th><th>L'utente può</th></tr></thead>
+                <tbody>
+                    <tr><td><code>draft</code></td><td>Bozza, anche incompleta.</td><td>Solo l'autore. Non compare nel backend.</td><td>Modificare, inviare, eliminare.</td></tr>
+                    <tr><td><code>pending</code></td><td>Inviata, in attesa della redazione.</td><td>Autore e backend.</td><td>Solo leggere.</td></tr>
+                    <tr><td><code>approved</code></td><td>Approvata: il POI pubblico è in <code>poi_id</code>.</td><td>Autore e backend; il POI è visibile a tutti.</td><td>Solo leggere.</td></tr>
+                    <tr><td><code>rejected</code></td><td>Rifiutata: il motivo è in <code>rejection_reason</code>.</td><td>Autore e backend.</td><td>Modificare, inviare di nuovo, eliminare.</td></tr>
+                </tbody>
+            </table>
+            <p>Ci sono due percorsi: salvare una bozza e inviarla quando è pronta (<code>/pois/submissions/…</code>, serve il login), oppure inviare subito con <code>/pois/create</code>. L'API non manda notifiche: l'esito si legge da <code>/users/my/submissions</code>.</p>
+            <table>
+                <thead><tr><th>Campo</th><th>Per l'invio</th><th>Regole</th></tr></thead>
+                <tbody>
+                    <tr><td><code>title</code></td><td>Obbligatorio</td><td>2-255 caratteri. Accetta anche <code>name</code>.</td></tr>
+                    <tr><td><code>category</code></td><td>Obbligatorio</td><td><code>id</code> o <code>name_it</code> di una categoria dell'app, per esempio <code>5</code> o <code>Chiesa</code> (vedi <code>/pois/categories</code>). Un valore sconosciuto restituisce <code>422</code>.</td></tr>
+                    <tr><td><code>lat</code>, <code>lng</code></td><td>Obbligatori</td><td>Da -90 a 90 e da -180 a 180. Accetta anche <code>lon</code>.</td></tr>
+                    <tr><td><code>descr</code></td><td>No</td><td>Massimo 10.000 caratteri.</td></tr>
+                    <tr><td><code>image_url</code></td><td>No</td><td>URL della foto, per esempio quello restituito da <code>/pictures/upload</code>. Accetta anche <code>picture</code>.</td></tr>
+                    <tr><td><code>schedaType</code></td><td>No</td><td><code>base</code> (default), <code>unlockable</code>, <code>community</code>. Non <code>livemuseum</code>, che dipende dalla scheda editoriale.</td></tr>
+                    <tr><td><code>fulladdress</code>, <code>address</code>, <code>city</code>, <code>province</code>, <code>region</code>, <code>zipcode</code></td><td>No</td><td>Massimo 255 caratteri, 45 per <code>zipcode</code>.</td></tr>
+                    <tr><td><code>phone</code>, <code>email</code>, <code>website</code></td><td>No</td><td>Massimo 255 caratteri, 512 per <code>website</code>.</td></tr>
+                    <tr><td><code>tickets_info</code>, <code>booking_info</code></td><td>No</td><td>Massimo 10.000 caratteri.</td></tr>
+                    <tr><td><code>source_url</code>, <code>license</code></td><td>No</td><td>URL della fonte (Wikipedia, sito istituzionale), massimo 512 caratteri. Licenza, per esempio <code>CC BY-SA 4.0</code>.</td></tr>
+                </tbody>
+            </table>
+            <p>In una bozza tutti i campi sono facoltativi; quelli presenti devono comunque rispettare le regole.</p>
+
+            <h3><span class="method post">POST</span> <span class="path">/api/v1/pois/submissions/create</span> <span class="badge auth">Auth</span></h3>
+            <p>Salva una bozza. Risponde <code>201</code> con la proposta, oppure <code>422</code> con <code>{"status":"KO","errors":{…}}</code>.</p>
+            <pre><code>curl -X POST "{{baseUrl}}/api/v1/pois/submissions/create" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"title":"Cappella di San Rocco","lat":45.1847,"lng":9.1582}'</code></pre>
+            <pre><code>{
+  "id": 12,
+  "status": "draft",
+  "title": "Cappella di San Rocco",
+  "category": null,
+  "schedaType": "base",
+  "lat": 45.1847,
+  "lng": 9.1582,
+  "descr": null,
+  "image_url": null,
+  ...
+  "poi_id": null,
+  "rejection_reason": null,
+  "created_at": "2026-12-16T16:39:32+00:00",
+  "updated_at": "2026-12-16T16:39:32+00:00",
+  "submitted_at": null,
+  "reviewed_at": null
+}</code></pre>
+            <p><code>id</code> è l'identificativo della proposta, non di un POI: il POI esiste solo dopo l'approvazione e ha il suo id in <code>poi_id</code>.</p>
+
+            <h3><span class="method get">GET</span> <span class="path">/api/v1/users/my/submissions?status=draft</span> <span class="badge auth">Auth</span></h3>
+            <p>Le proprie bozze, complete di tutti i campi, dalla modifica più recente. Senza <code>status</code> restituisce tutte le proposte dell'utente, quindi anche quelle inviate e il loro esito.</p>
+            <table>
+                <thead><tr><th>Parametro query</th><th>Obbligo</th><th>Note</th></tr></thead>
+                <tbody>
+                    <tr><td><code>status</code></td><td>No</td><td><code>draft</code>, <code>pending</code>, <code>approved</code> o <code>rejected</code>.</td></tr>
+                    <tr><td><code>page</code></td><td>No</td><td>Numero di pagina (default 1).</td></tr>
+                    <tr><td><code>per_page</code></td><td>No</td><td>Elementi per pagina (default 20, max 100).</td></tr>
+                </tbody>
+            </table>
+            <pre><code>curl "{{baseUrl}}/api/v1/users/my/submissions?status=draft" \
+  -H "Authorization: Bearer $TOKEN"</code></pre>
+            <pre><code>{
+  "data": [{ "id": 12, "status": "draft", "title": "Cappella di San Rocco", "..." : "..." }],
+  "meta": { "total": 1, "page": 1, "per_page": 20, "last_page": 1, "has_more": false }
+}</code></pre>
+
+            <h3><span class="method get">GET</span> <span class="path">/api/v1/pois/submissions/{id}/view</span> <span class="badge auth">Auth</span></h3>
+            <p>Una propria proposta, in qualsiasi stato. <code>404</code> se non esiste o è di un altro utente; vale per tutte le rotte <code>/pois/submissions/{id}/…</code>.</p>
+
+            <h3><span class="method patch">PATCH</span> <span class="path">/api/v1/pois/submissions/{id}/update</span> <span class="badge auth">Auth</span></h3>
+            <p>Modifica una bozza. Cambia solo i campi inviati; <code>null</code> o una stringa vuota svuotano il campo. Accetta anche <code>PUT</code>, con lo stesso comportamento. Una proposta rifiutata torna <code>draft</code>, e mantiene <code>rejection_reason</code> fino al nuovo invio. Risponde <code>409</code> se la proposta è in revisione o approvata.</p>
+
+            <h3><span class="method post">POST</span> <span class="path">/api/v1/pois/submissions/{id}/submit</span> <span class="badge auth">Auth</span></h3>
+            <p>Invia la bozza alla redazione. Se è già in revisione risponde di nuovo <code>OK</code>, quindi si può ripetere senza rischi dopo un errore di rete.</p>
             <table>
                 <thead><tr><th>Status risposta</th><th>HTTP</th><th>Significato</th></tr></thead>
                 <tbody>
-                    <tr><td><code>OK</code></td><td>201</td><td>POI creato. Body: <code>{"status":"OK","id":…,"poi":{…}}</code></td></tr>
-                    <tr><td><code>DUPLICATE</code></td><td>200</td><td>POI gia esistente. Body: <code>{"status":"DUPLICATE","id":…,"poi":{…}}</code></td></tr>
+                    <tr><td><code>OK</code></td><td>200</td><td>In revisione. Body: <code>{"status":"OK","submission":{…}}</code></td></tr>
+                    <tr><td><code>DUPLICATE</code></td><td>200</td><td>Esiste già un POI pubblico con lo stesso titolo e la stessa posizione. La proposta resta in bozza. Body: <code>{"status":"DUPLICATE","id":…,"poi":{…}}</code></td></tr>
+                    <tr><td><code>KO</code></td><td>422</td><td>Mancano campi obbligatori. La proposta resta in bozza. Body: <code>{"status":"KO","errors":{…}}</code></td></tr>
+                    <tr><td>—</td><td>409</td><td>La proposta è già stata approvata.</td></tr>
+                </tbody>
+            </table>
+
+            <h3><span class="method delete">DELETE</span> <span class="path">/api/v1/pois/submissions/{id}/delete</span> <span class="badge auth">Auth</span></h3>
+            <p>Elimina definitivamente una bozza o una proposta rifiutata: <code>{"success":true,"id":12}</code>. Risponde <code>409</code> se è in revisione o approvata.</p>
+
+            <h3><span class="method post">POST</span> <span class="path">/api/v1/pois/create</span></h3>
+            <p>Invia subito una proposta completa, senza passare dalla bozza. Usa gli stessi campi.</p>
+            <p><strong>Cambiamento:</strong> questa chiamata non crea più un POI pubblico. La risposta <code>OK</code> non contiene più <code>id</code> e <code>poi</code>, ma <code>submission</code> con <code>status: "pending"</code>. Le risposte <code>DUPLICATE</code> e <code>KO</code> restano uguali.</p>
+            <p>Il login è facoltativo, ma solo chi invia il token ritrova la proposta e l'esito in <code>/users/my/submissions</code>. Un token scaduto o non valido restituisce <code>401</code>.</p>
+            <table>
+                <thead><tr><th>Status risposta</th><th>HTTP</th><th>Significato</th></tr></thead>
+                <tbody>
+                    <tr><td><code>OK</code></td><td>201</td><td>Proposta inviata. Body: <code>{"status":"OK","submission":{…}}</code>. Se la stessa proposta è già in revisione risponde <code>200</code> con quella esistente.</td></tr>
+                    <tr><td><code>DUPLICATE</code></td><td>200</td><td>POI già esistente, con lo stesso titolo e la stessa posizione. Body: <code>{"status":"DUPLICATE","id":…,"poi":{…}}</code></td></tr>
                     <tr><td><code>KO</code></td><td>422</td><td>Validazione fallita. Body: <code>{"status":"KO","errors":{…}}</code></td></tr>
                 </tbody>
             </table>
@@ -965,6 +1077,9 @@ const { logged } = await fetch('/api/v1/users/check', {
             <p>Foto dell'utente autenticato. Con <code>poi_id</code> (intero positivo) restituisce in <code>data</code> fino a 50 foto effettivamente caricate dall'utente per quel luogo, dalla più recente. Se l'utente non ha foto per il luogo, <code>data</code> è vuoto. Un valore non valido restituisce <code>422</code>.</p>
             <pre><code>curl "{{baseUrl}}/api/v1/users/my/pictures?poi_id=96520" \
   -H "Authorization: Bearer $TOKEN"</code></pre>
+
+            <h3><span class="method get">GET</span> <span class="path">/api/v1/users/my/submissions</span> <span class="badge auth">Auth</span></h3>
+            <p>Bozze e proposte di nuovi POI dell'utente autenticato: vedi <a href="#proposte-poi">Proporre un nuovo POI</a>.</p>
 
             <h3><span class="method get">GET</span> <span class="path">/api/v1/users/my/bookmarks</span> <span class="badge auth">Auth</span></h3>
             <p>Bookmark dell'utente autenticato, divisi in <code>pois</code>, <code>pictures</code>, <code>itineraries</code> e <code>folders</code>.</p>

@@ -1,0 +1,27 @@
+list: $/quivi/poi/models/poisubmission/columns.yaml
+
+modelClass: Quivi\Poi\Models\PoiSubmission
+title: Proposte utenti
+recordUrl: quivi/poi/poisubmissions/update/:id
+recordsPerPage: 50
+noRecordsMessage: Nessuna proposta.
+showCheckboxes: false
+# Oldest first: the users have been waiting longer
+defaultSort:
+    column: submitted_at
+    direction: asc
+
+toolbar:
+    search:
+        prompt: Cerca per titolo o città...
+
+filter:
+    scopes:
+        status:
+            label: Stato
+            type: group
+            modelClass: Quivi\Poi\Models\PoiSubmission
+            options: getStatusFilterOptions
+            conditions: status in (:filtered)
+            default:
+                pending: In revisione

@@ -1,7 +1,13 @@
 // LiveMuseum API — TypeScript types
 // Generated from /api/v1 response shapes
 
+// livemuseum = "scheda valorizzata": the POI has a published editorial sheet. Updated
+// automatically. As a filter it can also be written "valorizzata".
 export type SchedaType = 'base' | 'unlockable' | 'livemuseum' | 'community'
+
+// user: added by a user of the app. catalog: all the others (open data, CSV, backend).
+// Also a filter: /pois/search?origin=user
+export type PoiOrigin = 'user' | 'catalog'
 
 export type DayCode = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun'
 
@@ -70,6 +76,7 @@ export interface PoiSummary {
   category_app: string
   category: PoiCategory
   schedaType: SchedaType
+  origin: PoiOrigin
   city: string | null
   province: string | null
   lat: number | null
@@ -91,6 +98,7 @@ export interface Poi {
   type: string
   category_app: string
   schedaType: SchedaType
+  origin: PoiOrigin
   title: string
   fulladdress: string | null
   address: string | null
@@ -158,6 +166,60 @@ export type PoiReportRequest =
 export interface PoiReportResponse {
   reported: true
   poi_id: number
+}
+
+// POI proposed by a user. draft: only the author sees it. pending: sent, under review.
+// approved: the public POI is poi_id. rejected: see rejection_reason, can be edited and sent again.
+export type PoiSubmissionStatus = 'draft' | 'pending' | 'approved' | 'rejected'
+
+export interface PoiSubmission {
+  id: number                // Id of the submission, not of a POI
+  status: PoiSubmissionStatus
+  title: string | null
+  category: PoiCategory | null
+  schedaType: SchedaType
+  lat: number | null
+  lng: number | null
+  descr: string | null
+  image_url: string | null
+  fulladdress: string | null
+  address: string | null
+  city: string | null
+  province: string | null
+  region: string | null
+  zipcode: string | null
+  phone: string | null
+  email: string | null
+  website: string | null
+  tickets_info: string | null
+  booking_info: string | null
+  source_url: string | null
+  license: string | null
+  poi_id: number | null
+  rejection_reason: string | null  // Kept while the author edits it, cleared when sent again
+  created_at: string        // ISO 8601, like the dates below
+  updated_at: string
+  submitted_at: string | null
+  reviewed_at: string | null
+}
+
+// Body of POST /pois/submissions/create and PATCH /pois/submissions/{id}/update (everything
+// is optional) and of POST /pois/create (title, category, lat and lng are required).
+// category is the id or name_it from /pois/categories.
+export type PoiSubmissionRequest = Partial<
+  Omit<PoiSubmission, 'id' | 'status' | 'category' | 'poi_id' | 'rejection_reason' | 'created_at' | 'updated_at' | 'submitted_at' | 'reviewed_at'>
+> & { category?: number | string | null }
+
+// POST /pois/create and POST /pois/submissions/{id}/submit
+export type PoiSubmitResponse =
+  | { status: 'OK'; submission: PoiSubmission }
+  | { status: 'DUPLICATE'; id: number; poi: Poi }
+  | { status: 'KO'; errors: Record<string, string[]> }  // HTTP 422
+
+// GET /users/my/submissions?status=draft&page=1&per_page=20 (per_page max 100)
+export interface PoiSubmissionsResponse {
+  data: PoiSubmission[]
+  meta: PaginationMeta
 }
 
 // Editorial sheet of a POI (replaces the "Explorer" posts of the old blog)

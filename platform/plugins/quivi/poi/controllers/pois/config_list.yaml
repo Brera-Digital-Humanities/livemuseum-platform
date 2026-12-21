@@ -12,7 +12,7 @@ noRecordsDeletedMessage: Nessun POI selezionato.
 toolbar:
     buttons: list_toolbar
     search:
-        prompt: Cerca per titolo, città, provincia, regione, categoria, indirizzo...
+        prompt: Cerca per ID, titolo, città, provincia, regione, categoria, indirizzo...
         # FULLTEXT search, see Poi::scopeSearchBackend()
         scope: searchBackend
 
@@ -61,11 +61,14 @@ filter:
             scope: filterImport
             permissions: quivi.poi.imports
         scheda_type:
-            label: Tipo scheda
+            label: Scheda
             type: group
+            modelClass: Quivi\Poi\Models\Poi
             conditions: scheda_type in (:filtered)
-            options:
-                base: Base
-                unlockable: Unlockable
-                livemuseum: LiveMuseum
-                community: Community
+            options: getSchedaTypeOptions
+        origin:
+            label: Origine
+            type: group
+            modelClass: Quivi\Poi\Models\Poi
+            options: getOriginFilterOptions
+            scope: filterOrigin

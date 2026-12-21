@@ -1,5 +1,6 @@
-<input type="file" name="csv_file" accept=".csv,.txt,text/csv" class="form-control">
+<input type="file" name="csv_file" accept=".csv,.txt,.zip,text/csv,application/zip" class="form-control">
 <p class="help-block">
-    La prima riga deve contenere le intestazioni delle colonne. Codifica UTF-8 o Windows (Excel),
-    massimo <?= (int) (\Quivi\Poi\Models\PoiImport::MAX_FILE_KB / 1024) ?> MB.
+    CSV, oppure ZIP con un solo CSV, massimo <?= (int) (\Quivi\Poi\Models\PoiImport::MAX_FILE_KB / 1024) ?> MB.
+    La prima riga deve contenere le intestazioni delle colonne. Codifica UTF-8 o Windows (Excel);
+    per la revisione massiva solo UTF-8.
 </p>

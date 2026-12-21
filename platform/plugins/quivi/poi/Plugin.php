@@ -70,6 +70,14 @@ class Plugin extends PluginBase
                         'icon'        => 'icon-map-marker',
                         'permissions' => ['quivi.poi.pois'],
                     ],
+                    'poisubmissions' => [
+                        'label'        => 'Proposte utenti',
+                        'url'          => Backend::url('quivi/poi/poisubmissions'),
+                        'icon'         => 'icon-inbox',
+                        'permissions'  => ['quivi.poi.submissions'],
+                        'counter'      => [\Quivi\Poi\Models\PoiSubmission::class, 'countPending'],
+                        'counterLabel' => 'Proposte da valutare',
+                    ],
                     'stories' => [
                         'label'       => 'Schede editoriali',
                         'url'         => Backend::url('quivi/poi/stories'),
@@ -77,9 +85,9 @@ class Plugin extends PluginBase
                         'permissions' => ['quivi.poi.stories'],
                     ],
                     'poiimports' => [
-                        'label'       => 'Importazioni CSV',
+                        'label'       => 'Import/Export',
                         'url'         => Backend::url('quivi/poi/poiimports'),
-                        'icon'        => 'icon-upload',
+                        'icon'        => 'icon-exchange',
                         'permissions' => ['quivi.poi.imports'],
                     ],
                     'itineraries' => [
@@ -119,7 +127,7 @@ class Plugin extends PluginBase
                         'permissions' => ['quivi.poi.commentlikes'],
                     ],
                     'reports' => [
-                        'label'       => 'Segnalazioni',
+                        'label'       => 'Segnalazioni commenti',
                         'url'         => Backend::url('quivi/poi/reports'),
                         'icon'        => 'icon-flag',
                         'permissions' => ['quivi.poi.reports'],
@@ -150,14 +158,20 @@ class Plugin extends PluginBase
                 // Developer, but listing the role keeps the intent explicit.
                 'roles'   => [\Backend\Models\UserRole::CODE_DEVELOPER],
             ],
+            'quivi.poi.submissions' => [
+                'tab'     => 'LiveMuseum',
+                'label'   => 'Revisione proposte utenti',
+                'comment' => 'Permette di approvare o rifiutare i POI inviati dall\'app. L\'approvazione rende pubblico il POI.',
+                'roles'   => [\Backend\Models\UserRole::CODE_DEVELOPER],
+            ],
             'quivi.poi.stories' => [
                 'tab'   => 'LiveMuseum',
                 'label' => 'Gestione schede editoriali',
             ],
             'quivi.poi.imports' => [
                 'tab'     => 'LiveMuseum',
-                'label'   => 'Importazione POI da CSV',
-                'comment' => 'Permette di importare nuovi POI da file CSV, annullare un\'importazione con il rollback (elimina i POI che ha creato) e reimportarla. Concesso di default solo agli amministratori.',
+                'label'   => 'Import/Export POI da CSV',
+                'comment' => 'Permette di esportare tutti i POI in CSV, importarne di nuovi, sovrascrivere in massa quelli esistenti e annullare un\'importazione con il rollback (elimina i POI che ha creato). Concesso di default solo agli amministratori.',
                 'roles'   => [\Backend\Models\UserRole::CODE_DEVELOPER],
             ],
             'quivi.poi.pictures' => [

@@ -6,8 +6,10 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use Quivi\Poi\Classes\PoiCategories;
 use Quivi\Poi\Models\Poi as PoiModel;
 use Quivi\Poi\Models\PoiReport;
+use Quivi\Poi\Models\PoiSubmission;
 use System\Models\File as SystemFile;
 use Quivi\Profile\Classes\JwtMiddleware;
 use Winter\User\Models\Settings as UserSettings;
@@ -255,6 +257,7 @@ function lmPoiSelectedColumns()
         'external_links',
         'source',
         'source_file',
+        'import_id',
         'created_at',
         'updated_at',
         'story_updated_at',
@@ -1794,6 +1797,7 @@ function lmPoiResponse($row, array $options = [])
         'type' => lmPoiText($row->type ?? null, $categoryName),
         'category_app' => $categoryName,
         'schedaType' => lmPoiSchedaType($row->scheda_type ?? null),
+        'origin' => PoiModel::isFromUser($row->source ?? null, $row->import_id ?? null) ? 'user' : 'catalog',
         'title' => $title,
         'fulladdress' => lmPoiFullAddress($row->fulladdress ?? null, $row->address ?? null, $row->city ?? null, $row->province ?? null, $row->region ?? null),
         'address' => lmPoiText($row->address ?? null),
@@ -1900,6 +1904,7 @@ function lmPoiSummary($row)
         'category_app'  => $categoryName,
         'category'      => $category,
         'schedaType'    => lmPoiSchedaType($row->scheda_type ?? null),
+        'origin'        => PoiModel::isFromUser($row->source ?? null, $row->import_id ?? null) ? 'user' : 'catalog',
         'city'          => lmPoiText($row->city ?? null),
         'province'      => lmPoiText($row->province ?? null),
         'lat'           => $row->lat !== null ? (float) $row->lat : null,
@@ -2036,9 +2041,46 @@ function lmApplyPoiCategoryAndSchedaTypeFilters($query, Request $request)
         $query->where('category_app', $request->input('category'));
     }
 
-    $schedaType = $request->input('schedaType', $request->input('scheda_type'));
-    if ($schedaType) {
+    if ($schedaType = lmRequestedSchedaType($request)) {
         $query->where('scheda_type', $schedaType);
+    }
+
+    return $query;
+}
+
+/**
+ * Filter on the sheet type, or null. "valorizzata" is another name for "livemuseum".
+ */
+function lmRequestedSchedaType(Request $request): ?string
+{
+    $schedaType = $request->input('schedaType', $request->input('scheda_type'));
+
+    return $schedaType === 'valorizzata' ? PoiModel::SCHEDA_ENHANCED : ($schedaType ?: null);
+}
+
+/**
+ * Validation of the filters shared by the POI lists.
+ */
+function lmPoiFilterRules(): array
+{
+    $schedaTypes = implode(',', array_merge(lmPoiSchedaTypes(), ['valorizzata']));
+
+    return [
+        'category'    => 'nullable|string',
+        'schedaType'  => 'nullable|string|in:' . $schedaTypes,
+        'scheda_type' => 'nullable|string|in:' . $schedaTypes,
+        'origin'      => 'nullable|string|in:user,catalog',
+        'withStory'   => 'nullable|in:0,1,true,false',
+    ];
+}
+
+/**
+ * origin=user: POIs added by the users of the app; origin=catalog: all the others.
+ */
+function lmApplyPoiOriginFilter($query, Request $request)
+{
+    if ($origin = $request->input('origin')) {
+        $query->whereIn('quivi_poi_pois.id', PoiModel::userPoiIds(), 'and', $origin !== 'user');
     }
 
     return $query;
@@ -2060,6 +2102,7 @@ function lmApplyPoiFilters($query, Request $request)
 {
     lmApplyPoiCategoryAndSchedaTypeFilters($query, $request);
     lmApplyPoiStoryFilter($query, $request);
+    lmApplyPoiOriginFilter($query, $request);
 
     if ($request->filled('type')) {
         $query->where('type', $request->input('type'));
@@ -2160,7 +2203,7 @@ function lmNearestPois(float $lat, float $lng, int $limit, Request $request, ?ar
     }
 
     $filters = [
-        ['category'], ['schedaType', 'scheda_type'], ['withStory'], ['type'],
+        ['category'], ['schedaType', 'scheda_type'], ['withStory'], ['origin'], ['type'],
         ['services'], ['city'], ['province'], ['region'],
     ];
 
@@ -2236,7 +2279,12 @@ function lmPoiSearchTerms(string $term): array
 function lmSearchPoiIds(string $search, Request $request, int $limit, int $offset): array
 {
     $pois = lmApplyPoiFilters(Db::table('quivi_poi_pois')->whereNull('deleted_at'), $request);
-    $hasFilters = count($pois->wheres) > 1;
+    // "Base" and "catalog" keep nearly all the POIs: they don't help to find the matches
+    $broad = new Request(array_filter([
+        'schedaType' => lmRequestedSchedaType($request) === PoiModel::SCHEDA_BASE ? PoiModel::SCHEDA_BASE : null,
+        'origin' => $request->input('origin') === 'catalog' ? 'catalog' : null,
+    ]));
+    $hasFilters = count($pois->wheres) > 1 + count($broad->all());
     $terms = lmPoiSearchTerms($search);
 
     if ($search !== '' && !$terms) {
@@ -2296,13 +2344,22 @@ function lmSearchPoiIds(string $search, Request $request, int $limit, int $offse
         return [$ids, (int) Cache::remember($key, 600, fn() => $pois->count())];
     }
 
-    // The index also counts the deleted POIs: few rows, checked one by one
-    $deleted = (int) Db::table('quivi_poi_pois')
-        ->whereNotNull('deleted_at')
+    // The index also counts the deleted POIs and the ones left out by the broad filters:
+    // few rows, checked one by one
+    $leftOut = Db::table('quivi_poi_pois')->select('id')->whereNotNull('deleted_at');
+    if ($broad->has('schedaType')) {
+        $leftOut->union(Db::table('quivi_poi_pois')->select('id')->where('scheda_type', '<>', PoiModel::SCHEDA_BASE));
+    }
+    if ($broad->has('origin')) {
+        $leftOut->union(PoiModel::userPoiIds());
+    }
+
+    $leftOutMatches = (int) Db::table('quivi_poi_pois')
+        ->joinSub($leftOut, 'left_out', 'left_out.id', '=', 'quivi_poi_pois.id')
         ->selectRaw('SUM(' . $match . ' > 0) AS n')
         ->value('n');
 
-    return [$ids, max(0, $matches - $deleted)];
+    return [$ids, max(0, $matches - $leftOutMatches)];
 }
 
 /**
@@ -2349,18 +2406,103 @@ function lmPoiCategories()
     });
 }
 
-function lmPoiUniqueSlug($title)
+/**
+ * Fields of a POI proposal found in the request, with the names of PoiSubmission.
+ * Only the ones that were sent, so that an update leaves the others alone.
+ */
+function lmPoiSubmissionInput(Request $request): array
 {
-    $baseSlug = Str::slug($title) ?: 'poi';
-    $slug = $baseSlug;
-    $index = 2;
+    $aliases = [
+        'title' => 'name',
+        'lng' => 'lon',
+        'image_url' => 'picture',
+        'scheda_type' => 'schedaType',
+    ];
+    $input = [];
 
-    while (Db::table('quivi_poi_pois')->where('slug', $slug)->exists()) {
-        $slug = $baseSlug . '-' . $index;
-        $index++;
+    foreach (array_keys(PoiSubmission::FIELD_RULES) as $field) {
+        $alias = $aliases[$field] ?? $field;
+        $value = $request->input($field) ?? $request->input($alias);
+
+        if ($value === null && !$request->has($field) && !$request->has($alias)) {
+            continue;
+        }
+
+        $value = is_string($value) ? trim($value) : $value;
+        $input[$field] = $value === '' ? null : $value;
     }
 
-    return $slug;
+    // Id, name or category object, as returned by /pois/categories
+    if (isset($input['category'])) {
+        $name = lmPoiCategoryNameFromInput($input['category']);
+        $input['category'] = PoiCategories::canonicalName($name) ?? $name;
+    }
+
+    if (array_key_exists('scheda_type', $input)) {
+        $input['scheda_type'] = $input['scheda_type'] ?? 'base';
+    }
+
+    return $input;
+}
+
+function lmOwnPoiSubmission(Request $request, $id): ?PoiSubmission
+{
+    return PoiSubmission::where('user_id', (int) $request->attributes->get('api_user')->id)->find((int) $id);
+}
+
+/**
+ * Sends a proposal to the backend, unless it is incomplete or the POI is already there.
+ */
+function lmSendPoiSubmission(PoiSubmission $submission, int $httpStatus = 200)
+{
+    if ($errors = $submission->submitErrors()) {
+        return Response::json(['status' => 'KO', 'errors' => $errors], 422);
+    }
+
+    if ($poiId = $submission->findDuplicatePoiId()) {
+        return Response::json(['status' => 'DUPLICATE', 'id' => $poiId, 'poi' => lmMockPoi($poiId)]);
+    }
+
+    $submission->submit();
+
+    return Response::json(['status' => 'OK', 'submission' => lmPoiSubmissionResponse($submission)], $httpStatus);
+}
+
+function lmPoiSubmissionResponse(PoiSubmission $submission): array
+{
+    $date = fn($value) => $value ? $value->toIso8601String() : null;
+
+    return [
+        'id' => (int) $submission->id,
+        'status' => $submission->status,
+        'title' => $submission->title,
+        'category' => $submission->category ? lmPoiCategoryForName($submission->category) : null,
+        'schedaType' => lmPoiSchedaType($submission->scheda_type),
+        'lat' => $submission->lat !== null ? (float) $submission->lat : null,
+        'lng' => $submission->lng !== null ? (float) $submission->lng : null,
+        'descr' => $submission->descr,
+        'image_url' => $submission->image_url,
+        'fulladdress' => $submission->fulladdress,
+        'address' => $submission->address,
+        'city' => $submission->city,
+        'province' => $submission->province,
+        'region' => $submission->region,
+        'zipcode' => $submission->zipcode,
+        'phone' => $submission->phone,
+        'email' => $submission->email,
+        'website' => $submission->website,
+        'tickets_info' => $submission->tickets_info,
+        'booking_info' => $submission->booking_info,
+        'source_url' => $submission->source_url,
+        'license' => $submission->license,
+        // Public POI created by the approval
+        'poi_id' => $submission->poi_id ? (int) $submission->poi_id : null,
+        'rejection_reason' => $submission->rejection_reason,
+        'created_at' => $date($submission->created_at),
+        'updated_at' => $date($submission->updated_at),
+        'submitted_at' => $date($submission->submitted_at),
+        'reviewed_at' => $date($submission->reviewed_at),
+    ];
 }
 
 function lmMockPicture($id)
@@ -2597,13 +2739,10 @@ Route::group(['prefix' => 'api/v1/pois'], function () {
         $paginated = $request->filled('page');
         $rules = ['withStory' => 'nullable|in:0,1,true,false'];
         if ($paginated) {
-            $rules += [
+            $rules = lmPoiFilterRules() + [
                 'page'       => 'integer|min:1',
                 'per_page'   => 'nullable|integer|min:1|max:500',
                 'limit'      => 'nullable|integer|min:1|max:500',
-                'category'   => 'nullable|string',
-                'schedaType' => 'nullable|string|in:base,unlockable,livemuseum,community',
-                'scheda_type'=> 'nullable|string|in:base,unlockable,livemuseum,community',
             ];
         }
 
@@ -2617,7 +2756,7 @@ Route::group(['prefix' => 'api/v1/pois'], function () {
             ['page' => $page, 'perPage' => $perPage, 'offset' => $offset] = lmPageParams($request, 100, 500);
 
             $query = lmApplyPoiFilters(lmPoiBaseQuery(), $request);
-            $filterParams = $request->only(['category', 'schedaType', 'scheda_type', 'type', 'services', 'city', 'province', 'region']);
+            $filterParams = $request->only(['category', 'schedaType', 'scheda_type', 'origin', 'type', 'services', 'city', 'province', 'region']);
             $countCacheKey = 'lm_poi_all_count_' . md5(serialize($filterParams));
             $total = $withStory
                 ? (int) $query->count()
@@ -2679,16 +2818,12 @@ Route::group(['prefix' => 'api/v1/pois'], function () {
             'lon'        => ($hasBbox ? 'nullable' : 'required_without:lng') . '|numeric',
             'bbox'       => 'nullable|string',
             'limit'      => 'nullable|integer|min:1|max:500',
-            'category'   => 'nullable|string',
-            'schedaType' => 'nullable|string|in:base,unlockable,livemuseum,community',
-            'scheda_type'=> 'nullable|string|in:base,unlockable,livemuseum,community',
-            'withStory'  => 'nullable|in:0,1,true,false',
             'type'       => 'nullable|string',
             'services'   => 'nullable',
             'city'       => 'nullable|string',
             'province'   => 'nullable|string',
             'region'     => 'nullable|string',
-        ]);
+        ] + lmPoiFilterRules());
 
         if ($validator->fails()) {
             return Response::json(['errors' => $validator->errors()], 422);
@@ -2763,12 +2898,7 @@ Route::group(['prefix' => 'api/v1/pois'], function () {
     });
 
     Route::get('pins', function (Request $request) {
-        $validator = Validator::make($request->all(), [
-            'category'    => 'nullable|string',
-            'schedaType'  => 'nullable|string|in:' . implode(',', lmPoiSchedaTypes()),
-            'scheda_type' => 'nullable|string|in:' . implode(',', lmPoiSchedaTypes()),
-            'withStory'   => 'nullable|in:0,1,true,false',
-        ]);
+        $validator = Validator::make($request->all(), lmPoiFilterRules());
 
         if ($validator->fails()) {
             return Response::json(['errors' => $validator->errors()], 422);
@@ -2781,6 +2911,7 @@ Route::group(['prefix' => 'api/v1/pois'], function () {
             ->whereNotNull('lng');
 
         lmApplyPoiCategoryAndSchedaTypeFilters($query, $request);
+        lmApplyPoiOriginFilter($query, $request);
         $cursor = lmApplyPoiStoryFilter($query, $request)->cursor();
 
         return Response::stream(function () use ($cursor) {
@@ -2799,8 +2930,7 @@ Route::group(['prefix' => 'api/v1/pois'], function () {
         $validator = Validator::make($request->all(), [
             'bbox'      => 'required|string',
             'zoom'      => 'required|integer|min:1|max:20',
-            'withStory' => 'nullable|in:0,1,true,false',
-        ]);
+        ] + lmPoiFilterRules());
 
         if ($validator->fails()) {
             return Response::json(['errors' => $validator->errors()], 422);
@@ -2899,16 +3029,12 @@ Route::group(['prefix' => 'api/v1/pois'], function () {
             'page'       => 'nullable|integer|min:1',
             'per_page'   => 'nullable|integer|min:1|max:500',
             'limit'      => 'nullable|integer|min:1|max:500',
-            'category'   => 'nullable|string',
-            'schedaType' => 'nullable|string|in:base,unlockable,livemuseum,community',
-            'scheda_type'=> 'nullable|string|in:base,unlockable,livemuseum,community',
-            'withStory'  => 'nullable|in:0,1,true,false',
             'type'       => 'nullable|string',
             'services'   => 'nullable',
             'city'       => 'nullable|string',
             'province'   => 'nullable|string',
             'region'     => 'nullable|string',
-        ]);
+        ] + lmPoiFilterRules());
 
         if ($validator->fails()) {
             return Response::json(['errors' => $validator->errors()], 422);
@@ -2939,98 +3065,124 @@ Route::group(['prefix' => 'api/v1/pois'], function () {
         return Response::json(['data' => $items, 'meta' => $meta]);
     });
 
+    // Sends a proposal without going through a draft. Logging in is optional, but only
+    // a logged-in user finds the proposal and its outcome in /users/my/submissions.
     Route::post('create', function (Request $request) {
-        $validator = Validator::make($request->all(), [
-            'lat' => 'required|numeric',
-            'lng' => 'required_without:lon|numeric',
-            'lon' => 'required_without:lng|numeric',
-            'title' => 'required_without:name|string|between:2,255',
-            'name' => 'required_without:title|string|between:2,255',
-            'category' => 'required',
-            'descr' => 'nullable|string',
-            'image_url' => 'nullable',
-            'picture' => 'nullable',
-            'fulladdress' => 'nullable|string',
-            'address' => 'nullable|string',
-            'city' => 'nullable|string',
-            'province' => 'nullable|string',
-            'region' => 'nullable|string',
-            'zipcode' => 'nullable|string',
-            'phone' => 'nullable|string',
-            'email' => 'nullable|string',
-            'website' => 'nullable|string',
-            'tickets_info' => 'nullable|string',
-            'booking_info' => 'nullable|string',
-            'schedaType' => 'nullable|string|in:base,unlockable,livemuseum,community',
-            'scheda_type' => 'nullable|string|in:base,unlockable,livemuseum,community',
-            'source_url' => 'nullable|url|max:512',
-            'license' => 'nullable|string|max:255',
-        ]);
+        $auth = new JwtMiddleware;
+
+        if ($auth->hasToken($request) && ($denied = $auth->handle($request, fn() => null))) {
+            return $denied;
+        }
+
+        $input = lmPoiSubmissionInput($request);
+        $validator = Validator::make($input, PoiSubmission::fieldRules(true));
 
         if ($validator->fails()) {
             return Response::json(['status' => 'KO', 'errors' => $validator->errors()], 422);
         }
 
-        $lat = (float) $request->input('lat');
-        $lng = (float) $request->input('lng', $request->input('lon'));
-        $title = $request->input('title', $request->input('name'));
-        $categoryName = lmPoiCategoryNameFromInput($request->input('category'));
-        $schedaType = lmPoiSchedaType($request->input('schedaType', $request->input('scheda_type', 'base')));
-        $dedupeKey = sha1(strtolower($title) . '|' . $lat . '|' . $lng . '|' . strtolower((string) $request->input('city')));
+        $user = $request->attributes->get('api_user');
 
-        $existing = Db::table('quivi_poi_pois')
-            ->where('dedupe_key', $dedupeKey)
-            ->whereNull('deleted_at')
+        // Same request sent again, e.g. after a timeout
+        $sent = PoiSubmission::where('status', PoiSubmission::STATUS_PENDING)
+            ->where('user_id', $user ? $user->id : null)
+            ->where('title', $input['title'])
+            ->where('lat', round((float) $input['lat'], 7))
+            ->where('lng', round((float) $input['lng'], 7))
             ->first();
 
-        if ($existing) {
-            return Response::json(['status' => 'DUPLICATE', 'id' => (int) $existing->id, 'poi' => lmMockPoi($existing->id)], 200);
+        if ($sent) {
+            return Response::json(['status' => 'OK', 'submission' => lmPoiSubmissionResponse($sent)]);
         }
 
-        $slug = lmPoiUniqueSlug($title);
-        $now = date('Y-m-d H:i:s');
-        $rawData = $request->all();
-        $rawData['source'] = 'api/v1/pois/create';
+        $submission = new PoiSubmission;
+        $submission->user_id = $user ? $user->id : null;
+        $submission->forceFill($input);
 
-        $data = [
-            'id_opendata' => null,
-            'code' => $slug,
-            'title' => $title,
-            'slug' => $slug,
-            'type' => $categoryName,
-            'category_app' => $categoryName,
-            'scheda_type' => $schedaType,
-            'fulladdress' => lmPoiFullAddress($request->input('fulladdress'), $request->input('address'), $request->input('city'), $request->input('province'), $request->input('region')),
-            'address' => lmPoiText($request->input('address')),
-            'city' => lmPoiText($request->input('city')),
-            'province' => lmPoiText($request->input('province')),
-            'region' => lmPoiText($request->input('region')),
-            'zipcode' => lmPoiText($request->input('zipcode')),
-            'lat' => $lat,
-            'lng' => $lng,
-            'descr' => lmPoiText($request->input('descr')),
-            'image_url' => lmPoiText($request->input('image_url'), lmPoiText($request->input('picture'))),
-            'phone' => lmPoiText($request->input('phone')),
-            'email' => lmPoiText($request->input('email')),
-            'website' => lmPoiText($request->input('website')),
-            'source_url' => lmPoiText($request->input('source_url')),
-            'license' => lmPoiText($request->input('license')),
-            'opening_hours' => null,
-            'tickets_info' => lmPoiText($request->input('tickets_info')),
-            'booking_info' => lmPoiText($request->input('booking_info')),
-            'source' => 'App',
-            'source_file' => 'api/v1/pois/create',
-            'dedupe_key' => $dedupeKey,
-            'raw_data' => json_encode($rawData, JSON_UNESCAPED_SLASHES),
-            'created_at' => $now,
-            'updated_at' => $now,
-            'imported_at' => $now,
-        ];
+        return lmSendPoiSubmission($submission, 201);
+    });
 
-        $data['location'] = Db::raw('ST_SRID(POINT(' . $lng . ', ' . $lat . '), 4326)');
-        $id = Db::table('quivi_poi_pois')->insertGetId($data);
+    Route::group(['prefix' => 'submissions', 'middleware' => [JwtMiddleware::class]], function () {
+        Route::post('create', function (Request $request) {
+            $input = lmPoiSubmissionInput($request);
+            $validator = Validator::make($input, PoiSubmission::fieldRules(false));
 
-        return Response::json(['status' => 'OK', 'id' => $id, 'poi' => lmMockPoi($id)], 201);
+            if ($validator->fails()) {
+                return Response::json(['status' => 'KO', 'errors' => $validator->errors()], 422);
+            }
+
+            $submission = new PoiSubmission;
+            $submission->user_id = $request->attributes->get('api_user')->id;
+            $submission->updateByUser($input);
+
+            return Response::json(lmPoiSubmissionResponse($submission), 201);
+        });
+
+        Route::get('{id}/view', function (Request $request, $id) {
+            $submission = lmOwnPoiSubmission($request, $id);
+
+            return $submission
+                ? Response::json(lmPoiSubmissionResponse($submission))
+                : Response::json(['error' => 'Submission not found.'], 404);
+        })->whereNumber('id');
+
+        Route::match(['put', 'patch'], '{id}/update', function (Request $request, $id) {
+            $submission = lmOwnPoiSubmission($request, $id);
+
+            if (!$submission) {
+                return Response::json(['error' => 'Submission not found.'], 404);
+            }
+
+            if (!$submission->isEditableByUser()) {
+                return Response::json(['error' => 'Only drafts and rejected submissions can be changed.'], 409);
+            }
+
+            $input = lmPoiSubmissionInput($request);
+            $validator = Validator::make($input, PoiSubmission::fieldRules(false));
+
+            if ($validator->fails()) {
+                return Response::json(['status' => 'KO', 'errors' => $validator->errors()], 422);
+            }
+
+            $submission->updateByUser($input);
+
+            return Response::json(lmPoiSubmissionResponse($submission));
+        })->whereNumber('id');
+
+        Route::post('{id}/submit', function (Request $request, $id) {
+            $submission = lmOwnPoiSubmission($request, $id);
+
+            if (!$submission) {
+                return Response::json(['error' => 'Submission not found.'], 404);
+            }
+
+            // Already sent: same answer, so that the app can safely try again
+            if ($submission->isPending()) {
+                return Response::json(['status' => 'OK', 'submission' => lmPoiSubmissionResponse($submission)]);
+            }
+
+            if (!$submission->isEditableByUser()) {
+                return Response::json(['error' => 'Submission already approved.'], 409);
+            }
+
+            return lmSendPoiSubmission($submission);
+        })->whereNumber('id');
+
+        Route::delete('{id}/delete', function (Request $request, $id) {
+            $submission = lmOwnPoiSubmission($request, $id);
+
+            if (!$submission) {
+                return Response::json(['error' => 'Submission not found.'], 404);
+            }
+
+            if (!$submission->isEditableByUser()) {
+                return Response::json(['error' => 'Only drafts and rejected submissions can be deleted.'], 409);
+            }
+
+            $submission->delete();
+
+            return Response::json(['success' => true, 'id' => (int) $id]);
+        })->whereNumber('id');
     });
 
     Route::post('{identifier}/bookmark', function (Request $request, $identifier) {
@@ -3623,6 +3775,46 @@ Route::group(['prefix' => 'api/v1/users'], function () {
             $poiId = $request->filled('poi_id') ? (int) $request->input('poi_id') : null;
 
             return Response::json(['data' => lmUserPictures($userId, $poiId)]);
+        });
+
+        // POIs proposed by the user: drafts (status=draft), in review and their outcome
+        Route::get('my/submissions', function (Request $request) {
+            $validator = Validator::make($request->all(), [
+                'status'   => ['nullable', Rule::in(array_keys(PoiSubmission::statusLabels()))],
+                'page'     => 'nullable|integer|min:1',
+                'per_page' => 'nullable|integer|min:1|max:100',
+                'limit'    => 'nullable|integer|min:1|max:100',
+            ]);
+
+            if ($validator->fails()) {
+                return Response::json(['errors' => $validator->errors()], 422);
+            }
+
+            ['page' => $page, 'perPage' => $perPage, 'offset' => $offset] = lmPageParams($request, 20);
+
+            $query = PoiSubmission::where('user_id', (int) $request->attributes->get('api_user')->id);
+            if ($request->filled('status')) {
+                $query->where('status', $request->input('status'));
+            }
+
+            $total = $query->count();
+            $items = $query->orderByDesc('updated_at')->orderByDesc('id')
+                ->limit($perPage)
+                ->offset($offset)
+                ->get()
+                ->map(fn($submission) => lmPoiSubmissionResponse($submission))
+                ->all();
+
+            return Response::json([
+                'data' => $items,
+                'meta' => [
+                    'total'     => $total,
+                    'page'      => $page,
+                    'per_page'  => $perPage,
+                    'last_page' => max(1, (int) ceil($total / $perPage)),
+                    'has_more'  => ($offset + count($items)) < $total,
+                ],
+            ]);
         });
 
         Route::get('my/bookmarks', function (Request $request) {

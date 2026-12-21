@@ -41,6 +41,14 @@ class JwtMiddleware
         return $next($request);
     }
 
+    /**
+     * For the routes where logging in is optional: without a token they go on as a guest.
+     */
+    public function hasToken($request): bool
+    {
+        return $this->bearerToken($request) !== null;
+    }
+
     protected function bearerToken($request): ?string
     {
         $header = $request->headers->get('Authorization')

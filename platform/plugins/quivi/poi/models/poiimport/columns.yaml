@@ -5,6 +5,9 @@ columns:
     created_at:
         label: Data
         type: datetime
+    mode_label:
+        label: Tipo
+        sortable: false
     source:
         label: Fonte
         searchable: true
@@ -23,6 +26,9 @@ columns:
         type: number
     created_count:
         label: Creati
+        type: number
+    updated_count:
+        label: Sovrascritti
         type: number
     duplicate_count:
         label: Duplicati

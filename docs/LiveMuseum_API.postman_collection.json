@@ -1151,7 +1151,7 @@
                 }
               ]
             },
-            "description": "Daily rotating editorial picks (scheda_type=livemuseum). Seed=YYYYMMDD → same selection all day, rotates at midnight. Falls back to all POIs if no livemuseum schede exist."
+            "description": "Daily rotating editorial picks: POIs with a published editorial sheet (schedaType=livemuseum). Seed=YYYYMMDD → same selection all day, rotates at midnight. Falls back to all POIs if no livemuseum schede exist."
           },
           "response": []
         },
@@ -1188,13 +1188,18 @@
                   "disabled": true
                 },
                 {
+                  "key": "origin",
+                  "value": "user",
+                  "disabled": true
+                },
+                {
                   "key": "withStory",
                   "value": "1",
                   "disabled": true
                 }
               ]
             },
-            "description": "Streaming JSON array of geolocated map pins with id, lat and lng. Combine category (name_it from /pois/categories), schedaType and withStory=1 to filter the pins. withStory=1 includes only POIs with a published Story.\nResponse: [{\"id\":1,\"lat\":42.4,\"lng\":13.3},...]"
+            "description": "Streaming JSON array of geolocated map pins with id, lat and lng. Combine category (name_it from /pois/categories), schedaType, origin and withStory=1 to filter the pins. withStory=1 includes only POIs with a published Story.\nResponse: [{\"id\":1,\"lat\":42.4,\"lng\":13.3},...]"
           },
           "response": []
         },
@@ -1351,14 +1356,130 @@
           "response": []
         },
         {
+          "name": "Search POIs with an enhanced sheet",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('only enhanced sheets', function () {",
+                  "  pm.expect(pm.response.json().data.every(function (poi) { return poi.schedaType === 'livemuseum'; })).to.be.true;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/pois/search?schedaType=valorizzata&page=1&per_page=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "pois",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "schedaType",
+                  "value": "valorizzata"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "per_page",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "POIs with a published editorial sheet. valorizzata and livemuseum are the same filter; the response always says livemuseum. Use schedaType=base for the POIs without one. The same filter works in /pois/list, /pois/pins, /pois/cluster and /pois/all with page."
+          },
+          "response": []
+        },
+        {
+          "name": "Search POIs added by users",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('only POIs added by users', function () {",
+                  "  pm.expect(pm.response.json().data.every(function (poi) { return poi.origin === 'user'; })).to.be.true;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/pois/search?origin=user&page=1&per_page=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "pois",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "origin",
+                  "value": "user"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "per_page",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "origin=user: POIs added by the users of the app. origin=catalog: all the others (open data, CSV imports, backend). The same filter works in /pois/list, /pois/pins, /pois/cluster and /pois/all with page."
+          },
+          "response": []
+        },
+        {
           "name": "Create POI proposal",
           "event": [
             {
               "listen": "test",
               "script": {
                 "exec": [
-                  "pm.test('status is 201 or 422', function () {",
-                  "  pm.expect([201,422]).to.include(pm.response.code);",
+                  "pm.test('status is 201, 200 or 422', function () {",
+                  "  pm.expect([201,200,422]).to.include(pm.response.code);",
+                  "});",
+                  "pm.test('the proposal goes to review', function () {",
+                  "  var json = pm.response.json();",
+                  "  if (json.status === 'OK') pm.expect(json.submission.status).to.equal('pending');",
                   "});",
                   "pm.test('response is json', function () {",
                   "  pm.response.to.be.withBody;",
@@ -1401,7 +1522,337 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"lat\": 45.464211,\n  \"lng\": 9.191383,\n  \"title\": \"Nuovo luogo\",\n  \"category\": \"Monumento\",\n  \"schedaType\": \"base\",\n  \"descr\": \"Descrizione proposta dal client.\",\n  \"image_url\": \"https://picsum.photos/seed/lm-new-poi/1200/900\"\n}"
+            },
+            "description": "Sends a complete proposal for review, without a draft. It no longer creates a public POI: OK returns submission (status pending) instead of id and poi. The POI is created when the proposal is approved in the backend. Logging in is optional, but only with a token the user finds the proposal in /users/my/submissions. DUPLICATE (200): a public POI with the same title and position already exists."
+          },
+          "response": []
+        },
+        {
+          "name": "Create POI draft",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status is 201', function () {",
+                  "  pm.expect([201]).to.include(pm.response.code);",
+                  "});",
+                  "pm.test('it is a draft', function () {",
+                  "  var draft = pm.response.json();",
+                  "  pm.expect(draft.status).to.equal('draft');",
+                  "  pm.expect(draft.poi_id).to.be.null;",
+                  "  pm.collectionVariables.set('submissionId', draft.id);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
             }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/pois/submissions/create",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "pois",
+                "submissions",
+                "create"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Cappella di San Rocco\",\n  \"lat\": 45.1847,\n  \"lng\": 9.1582\n}"
+            },
+            "description": "Saves a draft of a new POI. Every field is optional. Only the author can see it: it does not appear in the backend until it is sent. id is the id of the submission, not of a POI."
+          },
+          "response": []
+        },
+        {
+          "name": "List my POI drafts",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status is 200', function () {",
+                  "  pm.expect([200]).to.include(pm.response.code);",
+                  "});",
+                  "pm.test('only drafts, paginated', function () {",
+                  "  var json = pm.response.json();",
+                  "  pm.expect(json.meta).to.include.keys('total', 'page', 'per_page', 'last_page', 'has_more');",
+                  "  pm.expect(json.data.every(function (item) { return item.status === 'draft'; })).to.be.true;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/users/my/submissions?status=draft&page=1&per_page=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "users",
+                "my",
+                "submissions"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "draft",
+                  "description": "Optional: draft, pending, approved or rejected."
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "per_page",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "Drafts of the authenticated user, most recently changed first. Without status it returns every submission, with the outcome of the review (status, rejection_reason, poi_id)."
+          },
+          "response": []
+        },
+        {
+          "name": "View my POI submission",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status is 200', function () {",
+                  "  pm.expect([200]).to.include(pm.response.code);",
+                  "});",
+                  "pm.test('it is the requested submission', function () {",
+                  "  pm.expect(pm.response.json().id).to.equal(Number(pm.collectionVariables.get('submissionId')));",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/pois/submissions/{{submissionId}}/view",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "pois",
+                "submissions",
+                "{{submissionId}}",
+                "view"
+              ]
+            },
+            "description": "One submission of the authenticated user, in any status. 404 for the submissions of other users."
+          },
+          "response": []
+        },
+        {
+          "name": "Update POI draft",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status is 200', function () {",
+                  "  pm.expect([200]).to.include(pm.response.code);",
+                  "});",
+                  "pm.test('still a draft', function () {",
+                  "  var draft = pm.response.json();",
+                  "  pm.expect(draft.status).to.equal('draft');",
+                  "  pm.expect(draft.category.id).to.equal(5);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/pois/submissions/{{submissionId}}/update",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "pois",
+                "submissions",
+                "{{submissionId}}",
+                "update"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": 5,\n  \"descr\": \"Piccola cappella votiva lungo la strada.\",\n  \"city\": \"Pavia\"\n}"
+            },
+            "description": "Changes only the fields that are sent; null or an empty string clears a field. A rejected submission becomes a draft again. 409 when it is under review or approved."
+          },
+          "response": []
+        },
+        {
+          "name": "Submit POI draft",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status is 200', function () {",
+                  "  pm.expect([200]).to.include(pm.response.code);",
+                  "});",
+                  "pm.test('under review or duplicate', function () {",
+                  "  var json = pm.response.json();",
+                  "  pm.expect(json.status).to.be.oneOf(['OK', 'DUPLICATE']);",
+                  "  if (json.status === 'OK') pm.expect(json.submission.status).to.equal('pending');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/pois/submissions/{{submissionId}}/submit",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "pois",
+                "submissions",
+                "{{submissionId}}",
+                "submit"
+              ]
+            },
+            "description": "Sends the draft to the backend for review. title, category, lat and lng are required (422 otherwise). DUPLICATE: a public POI with the same title and position already exists, and the draft is left as it is. Sending it twice is safe."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete POI draft",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('status is 200 or 409', function () {",
+                  "  pm.expect([200, 409]).to.include(pm.response.code);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/pois/submissions/{{submissionId}}/delete",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "pois",
+                "submissions",
+                "{{submissionId}}",
+                "delete"
+              ]
+            },
+            "description": "Permanently deletes a draft or a rejected submission. 409 when it is under review or approved, e.g. when run right after Submit POI draft."
           },
           "response": []
         },
@@ -3700,6 +4151,11 @@
     },
     {
       "key": "itineraryId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "submissionId",
       "value": "1",
       "type": "string"
     },

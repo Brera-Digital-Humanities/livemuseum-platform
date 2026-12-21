@@ -62,6 +62,8 @@ class Poi extends Model
     public $hasOne = [
         // Editorial sheet (at most one per POI)
         'story' => [\Quivi\Poi\Models\Story::class],
+        // Proposal of a user this POI was created from
+        'submission' => [\Quivi\Poi\Models\PoiSubmission::class],
     ];
     public $hasMany = [
         'comments' => [\Quivi\Poi\Models\Comment::class, 'key' => 'target_id', 'conditions' => "target_type = 'poi'"],
@@ -74,14 +76,35 @@ class Poi extends Model
         'import' => [\Quivi\Poi\Models\PoiImport::class, 'key' => 'import_id'],
     ];
 
+    const SCHEDA_BASE = 'base';
+
+    /**
+     * POI with a published editorial sheet: set by Story, never by hand. The app already
+     * uses this value for its "scheda valorizzata" filter.
+     */
+    const SCHEDA_ENHANCED = 'livemuseum';
+
     public function getSchedaTypeOptions()
     {
         return [
-            'base' => 'Base',
+            self::SCHEDA_BASE => 'Base',
+            self::SCHEDA_ENHANCED => 'Valorizzata',
             'unlockable' => 'Unlockable',
-            'livemuseum' => 'LiveMuseum',
             'community' => 'Community',
         ];
+    }
+
+    /**
+     * The types that can be chosen for a POI without an editorial sheet.
+     */
+    public static function assignableSchedaTypes()
+    {
+        return array_diff_key((new static)->getSchedaTypeOptions(), [self::SCHEDA_ENHANCED => true]);
+    }
+
+    public function getSchedaTypeLabelAttribute()
+    {
+        return $this->getSchedaTypeOptions()[$this->scheda_type] ?? $this->scheda_type;
     }
 
     /**
@@ -108,6 +131,39 @@ class Poi extends Model
         return substr(implode('|', $parts), 0, 255);
     }
 
+    /**
+     * The parts fulladdress is made of when it is not written by hand.
+     */
+    const ADDRESS_PARTS = ['address', 'city', 'province', 'region'];
+
+    /**
+     * @param array $data With the keys in ADDRESS_PARTS
+     */
+    public static function composeFullAddress(array $data)
+    {
+        $parts = array_filter(array_map(function ($field) use ($data) {
+            return $data[$field] ?? null;
+        }, self::ADDRESS_PARTS));
+
+        return $parts ? mb_substr(implode(' - ', $parts), 0, 255) : null;
+    }
+
+    /**
+     * Slug of $title with a number at the end when it is already taken, also by a
+     * deleted POI.
+     */
+    public static function uniqueSlug($title)
+    {
+        $base = Str::slug($title) ?: 'poi';
+        $slug = $base;
+
+        for ($i = 2; Db::table('quivi_poi_pois')->where('slug', $slug)->exists(); $i++) {
+            $slug = $base . '-' . $i;
+        }
+
+        return $slug;
+    }
+
     //
     // Data origin (backend form, tab "Origine dati")
     //
@@ -118,9 +174,15 @@ class Poi extends Model
     const ORIGIN_BACKEND = 'backend';
 
     /**
+     * Source of the POIs added by the users. An import can have the same name: the
+     * import_id tells them apart.
+     */
+    const SOURCE_APP = 'App';
+
+    /**
      * How the POI was created:
      * - csv: CSV import from the backend (import_id, see PoiImport);
-     * - app: proposed from the app (POST /api/v1/pois/create);
+     * - app: proposed from the app and approved (see PoiSubmission);
      * - sync: open data JSON files imported by `poi:sync` (source, source_file,
      *   one or more rows in quivi_poi_sources);
      * - backend: created by hand in the backend (no source).
@@ -131,7 +193,7 @@ class Poi extends Model
             return self::ORIGIN_CSV;
         }
 
-        if ($this->source === 'App' || $this->source_file === 'api/v1/pois/create') {
+        if ($this->source === self::SOURCE_APP || $this->source_file === 'api/v1/pois/create') {
             return self::ORIGIN_APP;
         }
 
@@ -140,6 +202,23 @@ class Poi extends Model
         }
 
         return self::ORIGIN_BACKEND;
+    }
+
+    public static function isFromUser($source, $importId)
+    {
+        return $source === self::SOURCE_APP && !$importId;
+    }
+
+    /**
+     * Ids of the POIs added by the users, as a subquery answered by its index alone.
+     * "All the others" is NOT IN this one: it reads much less than a condition on source.
+     */
+    public static function userPoiIds()
+    {
+        return Db::table('quivi_poi_pois')
+            ->select('id')
+            ->where('source', self::SOURCE_APP)
+            ->whereNull('import_id');
     }
 
     public static function originLabels()
@@ -217,6 +296,8 @@ class Poi extends Model
      * index are applied as LIKE on top of the FULLTEXT result. When the index finds
      * nothing (e.g. a fragment in the middle of a word, like "uomo"), it falls back
      * to the standard Winter LIKE search on the searchable list columns.
+     *
+     * A number also finds the POI with that id.
      */
     public function scopeSearchBackend($query, $term, $columns = [])
     {
@@ -227,8 +308,16 @@ class Poi extends Model
             return mb_strlen($word) >= self::FULLTEXT_MIN_WORD;
         });
 
+        $id = $this->findSearchedId($words);
+        $idColumn = $this->getTable() . '.id';
+
         if (!$indexed) {
-            return $query->searchWhere($term, $columns);
+            return $query->where(function ($q) use ($term, $columns, $id, $idColumn) {
+                $q->searchWhere($term, $columns);
+                if ($id) {
+                    $q->orWhere($idColumn, $id);
+                }
+            });
         }
 
         $against = implode(' ', array_map(function ($word) {
@@ -240,7 +329,15 @@ class Poi extends Model
         }, self::FULLTEXT_COLUMNS)));
 
         if (!Db::table($this->getTable())->whereRaw($match, [$against])->exists()) {
-            return $query->searchWhere($term, $columns);
+            return $id ? $query->where($idColumn, $id) : $query->searchWhere($term, $columns);
+        }
+
+        if ($id) {
+            // A plain "MATCH ... OR id = ..." would read the whole table
+            $found = Db::table($this->getTable())->select('id')->whereRaw($match, [$against])
+                ->union(Db::table($this->getTable())->select('id')->where('id', $id));
+
+            return $query->whereIn($idColumn, Db::query()->fromSub($found, 'found')->select('id'));
         }
 
         $query->whereRaw($match, [$against]);
@@ -252,6 +349,18 @@ class Poi extends Model
         }
 
         return $query;
+    }
+
+    /**
+     * Id of an existing POI when the search is just a number, or null.
+     */
+    protected function findSearchedId(array $words)
+    {
+        if (count($words) !== 1 || !ctype_digit($words[0])) {
+            return null;
+        }
+
+        return Db::table($this->getTable())->where('id', $words[0])->whereNull('deleted_at')->value('id');
     }
 
     //
@@ -313,6 +422,25 @@ class Poi extends Model
     public function scopeFilterType($query, $values)
     {
         return static::applyFilterValues($query, $this->getTable() . '.type', $values);
+    }
+
+    public function getOriginFilterOptions()
+    {
+        return [
+            'user' => 'Inseriti dagli utenti',
+            'catalog' => 'Non inseriti dagli utenti',
+        ];
+    }
+
+    public function scopeFilterOrigin($query, $values)
+    {
+        $values = (array) $values;
+        $user = in_array('user', $values, true);
+
+        // Both selected: no filter
+        return $user === in_array('catalog', $values, true)
+            ? $query
+            : $query->whereIn($this->getTable() . '.id', static::userPoiIds(), 'and', !$user);
     }
 
     /**

@@ -84,3 +84,12 @@
 1.0.29:
     - 'Add reports for incorrect POI data'
     - poi_reports_schema.php
+1.0.30:
+    - 'Add POIs proposed by the users (drafts and backend review)'
+    - poi_submissions_schema.php
+1.0.31:
+    - 'POIs with a published editorial sheet become "Valorizzata"; index to filter the POIs added by the users'
+    - poi_scheda_and_origin.php
+1.0.32:
+    - 'CSV imports can overwrite existing POIs by id'
+    - poi_imports_update_mode.php

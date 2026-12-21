@@ -42,7 +42,14 @@ $editedAfterImport = $poi->imported_at && $poi->updated_at && $poi->updated_at >
                 <?php elseif ($type === 'sync'): ?>
                     Importato da <code>poi:sync</code> dai file open data<?php if ($poi->source): ?>, fonte "<?= e($poi->source) ?>"<?php endif ?>.
                 <?php elseif ($type === 'app'): ?>
-                    Creato da un utente con l'app (<code>POST /api/v1/pois/create</code>) il <?= e($date($poi->created_at)) ?>.
+                    <?php if ($poi->submission): ?>
+                        Proposto da un utente con l'app il <?= e($date($poi->submission->submitted_at)) ?>, approvato il <?= e($date($poi->submission->reviewed_at)) ?><?php if ($poi->submission->reviewed_by): ?> da <?= e($poi->submission->reviewed_by->login) ?><?php endif ?>.
+                        <?php if ($user && $user->hasAccess('quivi.poi.submissions')): ?>
+                            <a href="<?= Backend::url('quivi/poi/poisubmissions/update/' . $poi->submission->id) ?>">Apri la proposta</a>
+                        <?php endif ?>
+                    <?php else: ?>
+                        Creato da un utente con l'app (<code>POST /api/v1/pois/create</code>) il <?= e($date($poi->created_at)) ?>.
+                    <?php endif ?>
                 <?php else: ?>
                     Creato a mano nel backend il <?= e($date($poi->created_at)) ?>.
                 <?php endif ?>

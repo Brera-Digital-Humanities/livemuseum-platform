@@ -1,0 +1,31 @@
+columns:
+    id:
+        label: ID
+        type: number
+    title:
+        label: Titolo
+        searchable: true
+    category:
+        label: Categoria
+    city:
+        label: Città
+        searchable: true
+    user_id:
+        label: Utente
+        type: partial
+        path: $/quivi/poi/models/poisubmission/_user_column.htm
+        clickable: false
+        sortable: false
+    status:
+        label: Stato
+        type: partial
+        path: $/quivi/poi/models/poisubmission/_status_column.htm
+    submitted_at:
+        label: Inviata
+        type: datetime
+        format: 'd/m/Y H:i'
+    reviewed_at:
+        label: Decisa
+        type: datetime
+        format: 'd/m/Y H:i'
+        invisible: true

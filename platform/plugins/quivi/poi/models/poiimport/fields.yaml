@@ -1,4 +1,9 @@
 fields:
+    mode:
+        label: Tipo di importazione
+        type: radio
+        default: insert
+        span: full
     _csv_file:
         label: File CSV
         type: partial
@@ -9,7 +14,7 @@ fields:
         label: Fonte dei dati
         required: true
         span: right
-        comment: 'Es. "Regione Lombardia - Musei 2026". Viene salvata nel campo "source" di ogni POI creato.'
+        comment: 'Es. "Regione Lombardia - Musei 2026". Viene salvata nel campo "source" di ogni POI creato; i POI sovrascritti mantengono la loro.'
     delimiter:
         label: Separatore
         type: dropdown

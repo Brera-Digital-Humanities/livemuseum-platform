@@ -1,0 +1,103 @@
+fields:
+    _summary:
+        type: partial
+        path: $/quivi/poi/models/poisubmission/_summary.htm
+    title:
+        label: Titolo
+        required: true
+        span: left
+    category:
+        label: Categoria
+        type: dropdown
+        required: true
+        emptyOption: Seleziona
+        span: right
+    scheda_type:
+        label: Tipo scheda
+        type: dropdown
+        span: left
+    descr:
+        label: Descrizione
+        type: textarea
+        size: large
+    rejection_reason:
+        label: Motivo del rifiuto
+        type: textarea
+        size: tiny
+        comment: Serve solo per rifiutare. L'utente lo riceve insieme all'esito.
+
+tabs:
+    fields:
+        fulladdress:
+            label: Indirizzo completo
+            tab: Localizzazione
+        address:
+            label: Via
+            tab: Localizzazione
+            span: left
+        city:
+            label: Città
+            tab: Localizzazione
+            span: right
+        province:
+            label: Provincia
+            tab: Localizzazione
+            span: left
+        region:
+            label: Regione
+            tab: Localizzazione
+            span: right
+        zipcode:
+            label: CAP
+            tab: Localizzazione
+            span: left
+        _geo_picker:
+            label: ''
+            tab: Localizzazione
+            span: full
+            type: partial
+            path: $/quivi/poi/models/poi/_geo_picker.htm
+        lat:
+            label: Latitudine
+            tab: Localizzazione
+            required: true
+            span: left
+        lng:
+            label: Longitudine
+            tab: Localizzazione
+            required: true
+            span: right
+        image_url:
+            label: Immagine URL
+            tab: Immagine e fonte
+        source_url:
+            label: URL della fonte
+            tab: Immagine e fonte
+            span: left
+        license:
+            label: Licenza
+            tab: Immagine e fonte
+            span: right
+        website:
+            label: Sito ufficiale
+            tab: Contatti e visita
+        phone:
+            label: Telefono
+            tab: Contatti e visita
+            span: left
+        email:
+            label: Email
+            tab: Contatti e visita
+            span: right
+        tickets_info:
+            label: Biglietti
+            tab: Contatti e visita
+            type: textarea
+            size: small
+            span: left
+        booking_info:
+            label: Prenotazione
+            tab: Contatti e visita
+            type: textarea
+            size: small
+            span: right

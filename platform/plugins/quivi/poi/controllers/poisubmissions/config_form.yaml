@@ -1,0 +1,10 @@
+name: Proposta
+form: $/quivi/poi/models/poisubmission/fields.yaml
+modelClass: Quivi\Poi\Models\PoiSubmission
+defaultRedirect: quivi/poi/poisubmissions
+
+update:
+    title: Revisione proposta
+    redirect: quivi/poi/poisubmissions
+    redirectClose: quivi/poi/poisubmissions
+    flashSave: Proposta salvata.

@@ -120,13 +120,38 @@ class Story extends Model
         }
 
         static::touchPois($poiIds);
+        static::syncSchedaType($poiIds);
     }
 
     public function afterDelete()
     {
         if ($this->is_published) {
             static::touchPois([$this->poi_id]);
+            static::syncSchedaType([$this->poi_id]);
         }
+    }
+
+    /**
+     * "Valorizzata" for the POIs with a published sheet, back to "Base" for the ones that
+     * no longer have it. Drafts don't count: the app doesn't show them.
+     */
+    public static function syncSchedaType(array $poiIds)
+    {
+        $poiIds = array_filter(array_map('intval', $poiIds));
+        $published = Db::table('quivi_poi_stories')
+            ->whereIn('poi_id', $poiIds)
+            ->where('is_published', true)
+            ->pluck('poi_id')
+            ->all();
+
+        Db::table('quivi_poi_pois')
+            ->whereIn('id', $published)
+            ->update(['scheda_type' => Poi::SCHEDA_ENHANCED]);
+
+        Db::table('quivi_poi_pois')
+            ->whereIn('id', array_diff($poiIds, $published))
+            ->where('scheda_type', Poi::SCHEDA_ENHANCED)
+            ->update(['scheda_type' => Poi::SCHEDA_BASE]);
     }
 
     /**

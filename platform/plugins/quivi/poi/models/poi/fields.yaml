@@ -7,9 +7,12 @@ fields:
         label: Slug
         span: right
     scheda_type:
-        label: Tipo scheda
+        label: Scheda
         type: dropdown
         span: left
+        # Set by Story::syncSchedaType()
+        disabled: true
+        comment: Diventa "Valorizzata" quando si pubblica la scheda editoriale del POI.
     category_app:
         label: Categoria
         span: right

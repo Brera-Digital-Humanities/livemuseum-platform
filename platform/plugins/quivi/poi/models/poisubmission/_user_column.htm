@@ -1,0 +1,5 @@
+<?php if ($record->user): ?>
+    <a href="<?= Backend::url('winter/user/users/update/' . $record->user->id) ?>" class="btn btn-xs btn-default"><?= e(trim($record->user->name . ' ' . $record->user->surname) ?: $record->user->username) ?></a>
+<?php else: ?>
+    <span class="text-muted"><?= $record->user_id ? 'Utente #' . (int) $record->user_id : 'Non registrato' ?></span>
+<?php endif ?>

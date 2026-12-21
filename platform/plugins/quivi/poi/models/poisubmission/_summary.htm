@@ -1,0 +1,41 @@
+<?php
+/*
+ * Top of the review form: who sent the proposal, its state and its picture.
+ */
+$submission = $formModel;
+$user = $submission->user;
+$date = function ($value) {
+    return $value ? $value->format('d/m/Y H:i') : '—';
+};
+$callouts = ['pending' => 'info', 'approved' => 'success', 'rejected' => 'danger'];
+$imageUrl = preg_match('#^https?://#i', (string) $submission->image_url) ? $submission->image_url : null;
+?>
+<div class="callout callout-<?= $callouts[$submission->status] ?? 'info' ?> no-subheader">
+    <div class="header">
+        <i class="icon-mobile"></i>
+        <h3><?= e($submission->status_label) ?></h3>
+        <p>
+            Inviata il <?= e($date($submission->submitted_at)) ?> da
+            <?php if ($user): ?>
+                <a href="<?= Backend::url('winter/user/users/update/' . $user->id) ?>"><?= e(trim($user->name . ' ' . $user->surname) ?: $user->username) ?></a>.
+            <?php else: ?>
+                <?= $submission->user_id ? 'utente #' . (int) $submission->user_id : 'un utente non registrato, che non potrà vedere l\'esito' ?>.
+            <?php endif ?>
+            <?php if ($submission->reviewed_at): ?>
+                Decisa il <?= e($date($submission->reviewed_at)) ?><?php if ($submission->reviewed_by): ?> da <?= e($submission->reviewed_by->login) ?><?php endif ?>.
+            <?php endif ?>
+            <?php if ($submission->poi): ?>
+                <a href="<?= Backend::url('quivi/poi/pois/update/' . $submission->poi->id) ?>">Apri il POI #<?= (int) $submission->poi->id ?></a>
+            <?php elseif ($submission->poi_id): ?>
+                Il POI #<?= (int) $submission->poi_id ?> è stato poi eliminato.
+            <?php endif ?>
+        </p>
+    </div>
+</div>
+<?php if ($imageUrl): ?>
+    <p>
+        <a href="<?= e($imageUrl) ?>" target="_blank" rel="noopener noreferrer">
+            <img src="<?= e($imageUrl) ?>" alt="Foto della proposta" style="max-height: 260px; max-width: 100%">
+        </a>
+    </p>
+<?php endif ?>

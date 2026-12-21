@@ -523,6 +523,11 @@ class Sync extends Command
             'raw_data',
         ];
 
+        // A place added by a user keeps its origin, even when the open data describe it too
+        if (Poi::isFromUser($existing['source'] ?? null, $existing['import_id'] ?? null)) {
+            $columns = array_diff($columns, ['source', 'source_file']);
+        }
+
         foreach ($columns as $column) {
             if (!array_key_exists($column, $incoming)) {
                 continue;

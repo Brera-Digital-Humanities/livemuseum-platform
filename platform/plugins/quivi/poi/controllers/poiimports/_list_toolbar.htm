@@ -2,6 +2,12 @@
     <a href="<?= Backend::url('quivi/poi/poiimports/create') ?>" class="btn btn-primary wn-icon-upload">
         Nuova importazione
     </a>
+    <a
+        href="<?= Backend::url('quivi/poi/poiimports/export') ?>"
+        class="btn btn-default wn-icon-download"
+        onclick="$.wn.flashMsg({ text: 'Preparazione del file in corso: il download parte tra pochi secondi.', class: 'info', interval: 10 })">
+        Esporta tutti i POI
+    </a>
     <a href="<?= Backend::url('quivi/poi/poiimports/template') ?>" class="btn btn-default wn-icon-download">
         Scarica il file di esempio
     </a>

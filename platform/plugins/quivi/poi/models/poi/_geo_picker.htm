@@ -38,14 +38,15 @@ $searchId = 'poi-geo-search-' . uniqid();
 <script>
 (function() {
     var apiKey      = <?= json_encode($googleMapsApiKey) ?>;
+    var formName    = <?= json_encode(class_basename($model)) ?>;
     var mapId       = <?= json_encode($mapId) ?>;
     var searchId    = <?= json_encode($searchId) ?>;
     var initialLat  = <?= json_encode(is_numeric($lat) ? (float) $lat : 41.9028) ?>;
     var initialLng  = <?= json_encode(is_numeric($lng) ? (float) $lng : 12.4964) ?>;
     var hasInitialPoint = <?= json_encode(is_numeric($lat) && is_numeric($lng)) ?>;
 
-    function getLatInput() { return document.querySelector('input[name="Poi[lat]"]'); }
-    function getLngInput() { return document.querySelector('input[name="Poi[lng]"]'); }
+    function getLatInput() { return document.querySelector('input[name="' + formName + '[lat]"]'); }
+    function getLngInput() { return document.querySelector('input[name="' + formName + '[lng]"]'); }
 
     function setCoords(lat, lng) {
         var latInput = getLatInput();

@@ -1,7 +1,7 @@
 list: $/quivi/poi/models/poiimport/columns.yaml
 
 modelClass: Quivi\Poi\Models\PoiImport
-title: Importazioni CSV
+title: Import/Export POI
 recordUrl: quivi/poi/poiimports/preview/:id
 recordsPerPage: 30
 noRecordsMessage: Nessuna importazione eseguita.

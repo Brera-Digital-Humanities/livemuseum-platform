@@ -4,7 +4,7 @@ modelClass: Quivi\Poi\Models\PoiImport
 defaultRedirect: quivi/poi/poiimports
 
 create:
-    title: Nuova importazione CSV
+    title: Nuova importazione
     redirect: quivi/poi/poiimports/preview/:id
     redirectClose: quivi/poi/poiimports/preview/:id
     flashSave: 'File elaborato: controlla il riepilogo dell''importazione.'

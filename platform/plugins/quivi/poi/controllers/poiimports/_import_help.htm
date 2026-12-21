@@ -5,7 +5,7 @@ use Quivi\Poi\Classes\PoiCsvImporter;
 <div class="callout callout-info no-subheader">
     <div class="header">
         <i class="icon-info"></i>
-        <h3>Come preparare il file</h3>
+        <h3>Aggiungere nuovi POI</h3>
     </div>
     <div class="content">
         <ul>
@@ -15,7 +15,7 @@ use Quivi\Poi\Classes\PoiCsvImporter;
                 Le colonne non necessarie si possono togliere; quelle sconosciute vengono ignorate e segnalate.
             </li>
             <li>
-                L'importazione <strong>aggiunge soltanto</strong> POI: le righe già presenti
+                Si <strong>aggiungono soltanto</strong> POI: le righe già presenti
                 (stesso identificativo esterno, oppure stesso titolo e stessa posizione) vengono saltate
                 come duplicati, mai sovrascritte.
             </li>
@@ -24,8 +24,42 @@ use Quivi\Poi\Classes\PoiCsvImporter;
                 puoi reimportarlo intero: le righe già importate risulteranno duplicate.
             </li>
             <li>
-                Ogni importazione è registrata e si può annullare con un <strong>rollback</strong>,
+                L'importazione si può annullare con un <strong>rollback</strong>,
                 che elimina definitivamente i POI che ha creato.
+            </li>
+        </ul>
+    </div>
+</div>
+
+<div class="callout callout-warning no-subheader">
+    <div class="header">
+        <i class="icon-warning"></i>
+        <h3>Revisione massiva dei POI esistenti</h3>
+    </div>
+    <div class="content">
+        <ul>
+            <li>
+                Parti dal file di <a href="<?= Backend::url('quivi/poi/poiimports/export') ?>">esportazione di tutti i POI</a>,
+                modificalo e ricaricalo scegliendo <strong>Revisione massiva</strong>.
+                Puoi tenere solo le righe e le colonne che ti servono, ma non la colonna <code>id</code>: quella è obbligatoria.
+            </li>
+            <li>
+                Le righe con <code>id</code> <strong>sovrascrivono</strong> quel POI: una <strong>cella vuota cancella il campo</strong>,
+                una colonna assente dal file non viene toccata. Le righe senza id creano un nuovo POI.
+            </li>
+            <li>
+                Togliere una riga dal file <strong>non elimina</strong> il POI.
+            </li>
+            <li>
+                <strong>Il rollback non è possibile.</strong> Dal riepilogo si può però scaricare un CSV con i valori precedenti
+                dei POI modificati.
+            </li>
+            <li>
+                Le righe dei POI modificati dopo l'esportazione vengono saltate con un errore, grazie alla colonna <code>updated_at</code>.
+            </li>
+            <li>
+                L'apostrofo davanti ad alcuni valori (<code>'00184</code>, <code>'+39 06…</code>) evita che Excel li trasformi:
+                lascialo, viene tolto durante l'importazione.
             </li>
         </ul>
     </div>
@@ -40,7 +74,7 @@ use Quivi\Poi\Classes\PoiCsvImporter;
         </tr>
     </thead>
     <tbody>
-        <?php foreach (PoiCsvImporter::FIELDS as $field => $definition): ?>
+        <?php foreach (PoiCsvImporter::CONTROL_FIELDS + PoiCsvImporter::FIELDS as $field => $definition): ?>
             <tr>
                 <td>
                     <code><?= e($field) ?></code>

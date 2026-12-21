@@ -19,10 +19,13 @@ columns:
         label: Provincia
     scheda_type:
         label: Scheda
-    created_at:
-        label: Creato
-        type: datetime
-        sortable: true
+        type: partial
+        path: $/quivi/poi/models/poi/_scheda_type_column.htm
+    _origin:
+        label: Origine
+        type: partial
+        path: $/quivi/poi/models/poi/_origin_column.htm
+        sortable: false
     source:
         label: Fonte
         invisible: true
