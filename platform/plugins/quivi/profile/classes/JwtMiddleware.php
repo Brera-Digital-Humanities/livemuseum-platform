@@ -31,8 +31,8 @@ class JwtMiddleware
             return Response::json(['error' => 'User is not activated.'], 403);
         }
 
-        if (isset($payload['sid']) && !(new MobileSessionService())->isActive($payload['sid'], $user)) {
-            return Response::json(['error' => 'Mobile session is no longer active.'], 401);
+        if (isset($payload['sid']) && !(new LoginSessionService())->isActive($payload['sid'], $user)) {
+            return Response::json(['error' => 'Session is no longer active.'], 401);
         }
 
         $request->attributes->set('api_user', $user);

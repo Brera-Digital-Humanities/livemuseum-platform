@@ -4,18 +4,19 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Validator;
 use Quivi\Profile\Classes\JwtMiddleware;
-use Quivi\Profile\Classes\JwtService;
-use Quivi\Profile\Classes\MobileSessionService;
+use Quivi\Profile\Classes\LoginSessionService;
 use Quivi\Profile\Classes\UserResource;
 use Winter\Storm\Auth\AuthenticationException;
 use Winter\User\Models\Settings as UserSettings;
 use Winter\User\Models\User as UserModel;
 
-function lmProfileIssueTokens(UserModel $user, bool $mobileSession): array
+/**
+ * Every login opens a session of one year (LoginSessionService). The old "mobile_session"
+ * flag is still accepted, but it no longer changes anything.
+ */
+function lmProfileIssueTokens(UserModel $user): array
 {
-    return $mobileSession
-        ? (new MobileSessionService())->start($user)
-        : (new JwtService())->accessResponseForUser($user);
+    return (new LoginSessionService())->start($user);
 }
 
 function lmProfileRefreshTokenValidator(Request $request)
@@ -124,7 +125,7 @@ Route::group(['prefix' => 'api/v1/users'], function () {
         ];
 
         if (!$response['requires_activation']) {
-            $response += lmProfileIssueTokens($user, $request->boolean('mobile_session'));
+            $response += lmProfileIssueTokens($user);
         }
 
         return Response::json($response, 201)->header('Cache-Control', 'no-store');
@@ -163,7 +164,7 @@ Route::group(['prefix' => 'api/v1/users'], function () {
             $user->touchIpAddress($request->ip());
         }
 
-        $tokens = lmProfileIssueTokens($user, $request->boolean('mobile_session'));
+        $tokens = lmProfileIssueTokens($user);
 
         return Response::json($tokens + ['user' => UserResource::make($user)])
             ->header('Cache-Control', 'no-store');
@@ -250,20 +251,25 @@ Route::group(['prefix' => 'api/v1/users'], function () {
 
         $token = $validator->validated()['refresh_token'] ?? null;
         if ($token !== null) {
-            $tokens = (new MobileSessionService())->refresh($token);
+            $tokens = (new LoginSessionService())->refresh($token);
             return $tokens
                 ? Response::json($tokens)->header('Cache-Control', 'no-store')
                 : Response::json(['error' => 'Refresh token is invalid or expired.'], 401);
         }
 
         return (new JwtMiddleware())->handle($request, function ($request) {
-            if (isset($request->attributes->get('jwt_payload')['sid'])) {
-                return Response::json(['error' => 'Refresh token required for a mobile session.'], 401);
-            }
-
             $user = $request->attributes->get('api_user');
-            return Response::json((new JwtService())->accessResponseForUser($user))
-                ->header('Cache-Control', 'no-store');
+            $sessionId = $request->attributes->get('jwt_payload')['sid'] ?? null;
+
+            // A token of a session gets a new one with the same end. The tokens issued before the
+            // sessions (no "sid", 60 minutes) move to a session of one year while they are valid.
+            $tokens = $sessionId !== null
+                ? (new LoginSessionService())->accessForSession($sessionId, $user)
+                : (new LoginSessionService())->start($user);
+
+            return $tokens
+                ? Response::json($tokens)->header('Cache-Control', 'no-store')
+                : Response::json(['error' => 'Session is no longer active.'], 401);
         });
     });
 
@@ -275,7 +281,7 @@ Route::group(['prefix' => 'api/v1/users'], function () {
 
         $token = $validator->validated()['refresh_token'] ?? null;
         if ($token !== null) {
-            return (new MobileSessionService())->revokeWithRefreshToken($token)
+            return (new LoginSessionService())->revokeWithRefreshToken($token)
                 ? Response::json(['success' => true])
                 : Response::json(['error' => 'Refresh token is invalid.'], 401);
         }
@@ -283,7 +289,7 @@ Route::group(['prefix' => 'api/v1/users'], function () {
         return (new JwtMiddleware())->handle($request, function ($request) {
             $sessionId = $request->attributes->get('jwt_payload')['sid'] ?? null;
             if ($sessionId !== null) {
-                (new MobileSessionService())->revoke($sessionId, $request->attributes->get('api_user'));
+                (new LoginSessionService())->revoke($sessionId, $request->attributes->get('api_user'));
             }
 
             return Response::json(['success' => true]);

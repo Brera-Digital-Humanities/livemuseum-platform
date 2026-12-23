@@ -11,10 +11,9 @@ class JwtService
     {
         $issuedAt = time();
         $ttl = $ttl ?: (int) env('JWT_TTL', 60);
-        $expiresAt = $issuedAt + ($ttl * 60);
-        if ($sessionExpiresAt !== null) {
-            $expiresAt = min($expiresAt, $sessionExpiresAt);
-        }
+        // The tokens of a login session (LoginSessionService) live as long as the session:
+        // JwtMiddleware checks the session at every call. JWT_TTL is for tokens without a session.
+        $expiresAt = $sessionExpiresAt ?? ($issuedAt + ($ttl * 60));
 
         $payload = [
             'iss' => config('app.url'),

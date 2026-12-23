@@ -6,11 +6,17 @@ use Illuminate\Support\Facades\Crypt;
 use Winter\User\Models\Settings as UserSettings;
 use Winter\User\Models\User;
 
-class MobileSessionService
+/**
+ * Every login opens a server session that lasts one year from the login, without renewals.
+ * The access JWTs carry the session id ("sid") and expire with the session; JwtMiddleware checks
+ * the session at every call, so logout, a password change or a ban end it at once.
+ * The table keeps the name of the first version, used only by the mobile apps.
+ */
+class LoginSessionService
 {
+    private const LIFETIME_SECONDS = 365 * 86400;
+
     private const TABLE = 'quivi_profile_mobile_sessions';
-    private const IDLE_SECONDS = 30 * 86400;
-    private const MAX_SECONDS = 90 * 86400;
     private const TOKEN_PREFIX = 'livemuseum-mobile-refresh-v1:';
 
     public function start(User $user): array
@@ -18,7 +24,7 @@ class MobileSessionService
         $now = time();
         $id = bin2hex(random_bytes(16));
         $secret = bin2hex(random_bytes(32));
-        $expiresAt = $now + self::IDLE_SECONDS;
+        $expiresAt = $now + self::LIFETIME_SECONDS;
         $tokens = $this->tokens($user, $id, $secret, $expiresAt, $now);
 
         Db::table(self::TABLE)->where('user_id', $user->getKey())->where('expires_at', '<=', $now)->delete();
@@ -28,10 +34,24 @@ class MobileSessionService
             'refresh_hash' => hash('sha256', $secret),
             'password_fingerprint' => $this->passwordFingerprint($user),
             'expires_at' => $expiresAt,
-            'max_expires_at' => $now + self::MAX_SECONDS,
+            'max_expires_at' => $expiresAt,
         ]);
 
         return $tokens;
+    }
+
+    /**
+     * A new access JWT for a session that JwtMiddleware has already found active.
+     * It expires with the session: the refresh does not extend it.
+     */
+    public function accessForSession(string $id, User $user): ?array
+    {
+        $session = Db::table(self::TABLE)->where('id', $id)->where('user_id', $user->getKey())->first();
+        if (!$session) {
+            return null;
+        }
+
+        return (new JwtService())->accessResponseForUser($user, $id, (int) $session->max_expires_at);
     }
 
     public function refresh(string $token): ?array
@@ -70,7 +90,7 @@ class MobileSessionService
             }
 
             $nextSecret = bin2hex(random_bytes(32));
-            $expiresAt = min($now + self::IDLE_SECONDS, (int) $session->max_expires_at);
+            $expiresAt = (int) $session->max_expires_at;
             $tokens = $this->tokens($user, $id, $nextSecret, $expiresAt, $now);
 
             $query->update([
@@ -144,6 +164,9 @@ class MobileSessionService
 
     private function passwordFingerprint(User $user): string
     {
-        return hash('sha256', $user->getAuthPassword());
+        // Auth::register() blanks the password of the model after saving it: read the stored hash.
+        $password = $user->getAuthPassword() ?? User::whereKey($user->getKey())->value('password');
+
+        return hash('sha256', (string) $password);
     }
 }

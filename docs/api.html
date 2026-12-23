@@ -277,7 +277,7 @@
                 <span class="method post">POST</span>
                 <span class="path">/api/v1/users/register</span>
             </div>
-            <p>Crea un utente frontend usando <code>Auth::register()</code> di <code>Winter.User</code>. Se l'utente non richiede attivazione, restituisce anche un JWT.</p>
+            <p>Crea un utente frontend usando <code>Auth::register()</code> di <code>Winter.User</code>. Se l'utente non richiede attivazione, la risposta contiene anche i token di una <a href="#sessione-login">sessione di un anno</a>, come il login.</p>
             <table>
                 <thead><tr><th>Campo</th><th>Obbligo</th><th>Regole</th></tr></thead>
                 <tbody>
@@ -288,7 +288,7 @@
                     <tr><td><code>birth_date</code></td><td>Si</td><td><code>YYYY-MM-DD</code>, precedente a oggi.</td></tr>
                     <tr><td><code>password</code></td><td>Si</td><td>Confermata da <code>password_confirmation</code>.</td></tr>
                     <tr><td><code>password_confirmation</code></td><td>Si</td><td>Deve combaciare con <code>password</code>.</td></tr>
-                    <tr><td><code>mobile_session</code></td><td>No</td><td>Booleano. Con <code>true</code>, emette una sessione mobile se la registrazione autentica subito l'utente.</td></tr>
+                    <tr><td><code>mobile_session</code></td><td>No</td><td>Booleano. Non serve più: è accettato per compatibilità e non cambia la risposta.</td></tr>
                 </tbody>
             </table>
             <pre><code>curl -X POST http://localhost:8091/api/v1/users/register \
@@ -306,14 +306,14 @@
                 <span class="method post">POST</span>
                 <span class="path">/api/v1/users/login</span>
             </div>
-            <p>Autentica un utente e restituisce il JWT nel campo <code>access_token</code>. <code>expires_in</code> indica la durata del token in secondi. Il valore predefinito è 3600 secondi (60 minuti), configurabile lato server con <code>JWT_TTL</code> in minuti.</p>
+            <p>Autentica un utente e apre una <a href="#sessione-login">sessione di un anno</a>. Il JWT nel campo <code>access_token</code> vale per tutta la sessione. <code>expires_in</code> indica in secondi quanto manca alla fine (31536000 subito dopo il login). <code>refresh_token</code> e <code>refresh_expires_in</code> sono facoltativi: servono solo ai client che li usano già.</p>
             <table>
                 <thead><tr><th>Campo</th><th>Obbligo</th><th>Note</th></tr></thead>
                 <tbody>
                     <tr><td><code>login</code></td><td>Uno tra login/email</td><td>Username o email, in base alla configurazione User.</td></tr>
                     <tr><td><code>email</code></td><td>Uno tra login/email</td><td>Alternativa a <code>login</code>.</td></tr>
                     <tr><td><code>password</code></td><td>Si</td><td>Password utente.</td></tr>
-                    <tr><td><code>mobile_session</code></td><td>No</td><td>Booleano. Con <code>true</code>, attiva la sessione mobile persistente.</td></tr>
+                    <tr><td><code>mobile_session</code></td><td>No</td><td>Booleano. Non serve più: ogni login apre la sessione di un anno. È accettato per compatibilità.</td></tr>
                 </tbody>
             </table>
             <pre><code>curl -X POST http://localhost:8091/api/v1/users/login \
@@ -322,28 +322,32 @@
             <pre><code>{
   "access_token": "eyJ0eXAiOiJKV1Qi...",
   "token_type": "bearer",
-  "expires_in": 3600,
+  "expires_in": 31536000,
+  "refresh_token": "eyJpdiI6...",
+  "refresh_expires_in": 31536000,
   "user": {}
 }</code></pre>
         </section>
 
         <section>
-            <h2>Sessione mobile persistente</h2>
-            <p>Invia <code>"mobile_session": true</code> al login. La risposta aggiunge <code>refresh_token</code> e <code>refresh_expires_in</code> (secondi). Continua a usare <code>access_token</code> come Bearer per le chiamate protette.</p>
-            <pre><code>curl -X POST "{{baseUrl}}/api/v1/users/login" \
-  -H "Content-Type: application/json" \
-  -d '{"login":"mario@example.com","password":"PASSWORD","mobile_session":true}'</code></pre>
-            <p>La sessione scade dopo 30 giorni senza un refresh riuscito. Ogni rinnovo riapre la finestra fino al limite di 90 giorni dal login. Dopo una scadenza serve un nuovo login.</p>
+            <h2 id="sessione-login">Sessione di login (un anno)</h2>
+            <p>Ogni login, e ogni registrazione che autentica subito l'utente, apre una sessione sul server che dura 365 giorni dal login. La sessione non si allunga con l'uso: dopo un anno serve un nuovo login. Ogni dispositivo ha la sua sessione.</p>
+            <ul>
+                <li>Conserva <code>access_token</code> in uno storage che sopravvive alla chiusura dell'app o del browser (per esempio <code>localStorage</code> o lo storage sicuro del dispositivo, non <code>sessionStorage</code>) e usalo come Bearer. Non serve rinnovarlo.</li>
+                <li>Il server controlla la sessione a ogni chiamata. Dopo logout, reset della password o ban il token riceve <code>401</code> con <code>{"error":"Session is no longer active."}</code>: il client torna al login.</li>
+                <li>Non programmare un rinnovo con <code>setTimeout(expires_in * 1000)</code>: il valore supera il massimo di <code>setTimeout</code> (circa 24,8 giorni) e il timer scatterebbe subito. Se serve, confronta la scadenza con <code>Date.now()</code>.</li>
+                <li>I JWT emessi prima delle sessioni (60 minuti, senza <code>sid</code>) restano validi fino alla loro scadenza. Un <code>POST /api/v1/users/refresh</code> con uno di questi JWT come Bearer restituisce i token di una nuova sessione di un anno.</li>
+            </ul>
 
             <h3><span class="method post">POST</span> <span class="path">/api/v1/users/refresh</span></h3>
-            <p>Invia il refresh token nel corpo JSON. La richiesta funziona anche dopo la scadenza del JWT e restituisce una nuova coppia di token e le relative durate.</p>
+            <p>Facoltativo. Con il JWT come Bearer restituisce un nuovo <code>access_token</code> della stessa sessione, con la stessa scadenza. Con il refresh token nel corpo JSON funziona anche senza un JWT valido e restituisce una nuova coppia di token, sempre con la scadenza della sessione.</p>
             <pre><code>curl -X POST "{{baseUrl}}/api/v1/users/refresh" \
   -H "Content-Type: application/json" \
   -d '{"refresh_token":"REFRESH_TOKEN"}'</code></pre>
-            <p>Conserva il refresh token nello storage sicuro del dispositivo e sostituiscilo a ogni risposta riuscita. Se una chiamata restituisce <code>401</code> perché il JWT è scaduto, esegui un solo refresh per sessione e riprova la chiamata con il nuovo JWT. Le richieste parallele devono attendere lo stesso rinnovo. Il riuso di un refresh token già sostituito revoca la sessione. Token scaduti o revocati restituiscono <code>401</code>.</p>
+            <p>Chi usa il refresh token lo sostituisce a ogni risposta riuscita ed esegue un solo refresh alla volta: le richieste parallele attendono lo stesso rinnovo. Il riuso di un refresh token già sostituito revoca la sessione. Token scaduti o revocati restituiscono <code>401</code>.</p>
 
             <h3><span class="method post">POST</span> <span class="path">/api/v1/users/logout</span></h3>
-            <p>Invia il refresh token nel corpo JSON oppure il JWT mobile ancora valido come Bearer. Il server revoca la sessione e il client elimina entrambi i token.</p>
+            <p>Invia il JWT come Bearer oppure il refresh token nel corpo JSON. Il server chiude la sessione di quel dispositivo, il token non vale più e il client elimina i token salvati.</p>
         </section>
 
         <section>
@@ -352,7 +356,7 @@
 curl -s -X POST http://localhost:8091/api/v1/users/login \
   -H "Content-Type: application/json" \
   -d '{"login":"test@tester.the","password":"password123"}'
-# → {"access_token":"eyJ...","user":{...}}
+# → {"access_token":"eyJ...","expires_in":31536000,"refresh_token":"...","user":{...}}
 
 # Salva il token in una variabile per i comandi successivi
 TOKEN="eyJ..."
@@ -382,7 +386,7 @@ curl -s -X DELETE http://localhost:8091/api/v1/comments/9/report \
   -H "Authorization: Bearer $TOKEN"
 # → {"comment_id":9,"reported":false,"reports_count":0,"is_hidden":false}
 
-# 6. LOGOUT — elimina il token dal client
+# 6. LOGOUT — chiude la sessione sul server
 curl -s -X POST http://localhost:8091/api/v1/users/logout \
   -H "Authorization: Bearer $TOKEN"
 # → {"success":true}
@@ -430,13 +434,13 @@ curl -s http://localhost:8091/api/v1/users/check
   -d birth_date="1990-05-20"</code></pre>
 
             <h3><span class="method post">POST</span> <span class="path">/api/v1/users/refresh</span></h3>
-            <p>Per il flusso standard, invia il JWT corrente nell'header <code>Authorization</code> prima che scada. La risposta <code>200</code> contiene <code>access_token</code>, <code>token_type</code> ed <code>expires_in</code>. Usa il nuovo <code>access_token</code> per le chiamate successive.</p>
+            <p>Non serve chiamarlo: il JWT vale per tutta la <a href="#sessione-login">sessione di un anno</a>. Con il JWT nell'header <code>Authorization</code> la risposta <code>200</code> contiene un nuovo <code>access_token</code> della stessa sessione, con la stessa scadenza, più <code>token_type</code> ed <code>expires_in</code>.</p>
             <pre><code>curl -X POST http://localhost:8091/api/v1/users/refresh \
   -H "Authorization: Bearer $TOKEN"</code></pre>
-            <p>Un JWT scaduto riceve <code>401</code> con <code>{"error":"Token has expired."}</code>. In questo caso serve un nuovo login.</p>
+            <p>Un JWT scaduto riceve <code>401</code> con <code>{"error":"Token has expired."}</code>, uno di una sessione chiusa <code>{"error":"Session is no longer active."}</code>. In questi casi serve un nuovo login.</p>
 
             <h3><span class="method post">POST</span> <span class="path">/api/v1/users/logout</span></h3>
-            <p>Nel flusso standard risponde <code>{"success": true}</code> e il client elimina il token locale. Il JWT standard già emesso resta valido fino alla sua scadenza.</p>
+            <p>Risponde <code>{"success": true}</code> e chiude la sessione del token: da quel momento il token riceve <code>401</code>. Il client elimina il token locale.</p>
         </section>
 
         <section>

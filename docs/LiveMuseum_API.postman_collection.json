@@ -262,7 +262,7 @@
                 "login"
               ]
             },
-            "description": "Returns an access JWT with expires_in expressed in seconds. The default lifetime is 3600 seconds (60 minutes), configurable via JWT_TTL in minutes."
+            "description": "Opens a login session that lasts one year (365 days) from login. The access JWT is valid for the whole session: expires_in is the time left in seconds (31536000 right after login). refresh_token and refresh_expires_in are optional, for the clients that already use them. mobile_session is no longer needed."
           },
           "response": []
         },
@@ -516,7 +516,7 @@
                 "refresh"
               ]
             },
-            "description": "Send a valid access JWT before it expires. A successful response contains access_token, token_type and expires_in in seconds. Postman saves the new access token. An expired JWT receives 401 and requires a new login.",
+            "description": "Optional: the access JWT lasts as long as its one-year session. With the JWT as Bearer, returns a new access_token of the same session with the same end. A JWT issued before the sessions (60 minutes, no sid) gets the tokens of a new one-year session. A closed or expired session receives 401 and requires a new login. Postman saves the new access token.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -569,7 +569,7 @@
                 "logout"
               ]
             },
-            "description": "Returns success for a valid access JWT. Postman clears its stored copy. In the standard JWT flow the issued token remains valid until it expires.",
+            "description": "Closes the session of the access JWT on the server: afterwards the token receives 401. Postman clears its stored copy.",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -586,8 +586,8 @@
       ]
     },
     {
-      "name": "Users - Persistent Mobile Session",
-      "description": "The session expires after 30 days without a successful refresh, with a maximum of 90 days from login. Run a single refresh at a time and replace both tokens after each successful refresh. Reusing a rotated refresh token revokes the session.",
+      "name": "Users - Refresh token (optional)",
+      "description": "Every login opens a session that lasts one year from login, and the access JWT lasts as long. The refresh token is optional, for the clients that already use it: each refresh returns new tokens with the same end. Run a single refresh at a time and replace both tokens after each successful refresh. Reusing a rotated refresh token revokes the session.",
       "item": [
         {
           "name": "Mobile login",
@@ -671,7 +671,7 @@
               "raw": "{\n  \"refresh_token\": \"{{mobileRefreshToken}}\"\n}"
             },
             "url": "{{baseUrl}}/api/v1/users/refresh",
-            "description": "The refresh token goes in the JSON body and authenticates the request even after the access JWT expires."
+            "description": "The refresh token goes in the JSON body and authenticates the request even without a valid access JWT. The new tokens end with the session."
           },
           "response": []
         },
