@@ -48,6 +48,7 @@ class Stories extends Controller
         }
 
         $this->bodyClass = self::FORM_BODY_CLASS;
+        $this->addFeaturedImagePicker();
 
         return $this->asExtension('FormController')->create();
     }
@@ -55,8 +56,18 @@ class Stories extends Controller
     public function update($recordId = null)
     {
         $this->bodyClass = self::FORM_BODY_CLASS;
+        $this->addFeaturedImagePicker();
 
         return $this->asExtension('FormController')->update($recordId);
+    }
+
+    /**
+     * "Metti in evidenza" under every image of the form, to make it the featured image
+     */
+    protected function addFeaturedImagePicker()
+    {
+        $this->addJs('/plugins/quivi/poi/assets/js/story-featured-image.js', 'quivi-poi-1');
+        $this->addCss('/plugins/quivi/poi/assets/css/story-featured-image.css', 'quivi-poi-1');
     }
 
     /**
