@@ -39,12 +39,31 @@ class Sync extends Command
     protected $sourceByKey = [];
 
     /**
+     * IIIF manifest of a BeWeB building ("2" is the domain of the edifici di culto,
+     * as in the immagini_iiif of the scraped records).
+     */
+    const BEWEB_MANIFEST_URL = 'https://beweb-iiif.chiesacattolica.it/manifests/2/%s/manifest.json';
+
+    /**
+     * Value of metadata.source.type of the photos copied by sync_beweb_images.
+     */
+    const BEWEB_FILE_SOURCE = 'beweb-iiif';
+
+    /**
+     * @var float|null End of the last request to BeWeB (see bewebRequest).
+     */
+    protected $bewebLastRequestAt;
+
+    /**
      * @var string The console command name.
      *
      * php artisan Quivi.Poi:Sync db --filename="Chiese Italiane/CHIESE [25-05]/chiese_arricchite.json"
      * 
      * 
      * /usr/bin/php artisan Quivi.Poi:Sync db --all=1
+     *
+     * Photos of the BeWeB POIs from their IIIF manifests (see sync_beweb_images):
+     * php artisan Quivi.Poi:Sync beweb_images -v
      */
     protected $name = 'Quivi.Poi:Sync';
 
@@ -203,6 +222,537 @@ class Sync extends Command
     }
 
 
+    /**
+     * Photos of the BeWeB POIs (source "BeWeb - Beni architettonici Chiesa Cattolica")
+     * from their IIIF manifest. The links in the records (VisualizzaImmagine.do) don't
+     * work when called directly, so the photos are copied to the uploads disk: the
+     * first one as the cover ("image"), the others in "gallery". Title of the file = the
+     * caption, if the manifest has one; description = origin and copyright.
+     * The old copies of the links (visualizzaimmagine.jpg) are deleted after the new
+     * ones are saved. Without photos in the manifest, a copy already attached is kept
+     * and a BeWeB link that was never copied is removed from image_url (it's broken).
+     *
+     * One request at a time, --sleep seconds apart (default 1), not to overload BeWeB:
+     * about 2.5 days for all the POIs. It can be stopped and run again: the POIs
+     * already copied or without photos are skipped (--force=1 does them again),
+     * --from-id starts from a POI.
+     *
+     * php artisan Quivi.Poi:Sync beweb_images [--ids=6,7] [--from-id=1000] [--limit=100]
+     *     [--force=1] [--dry-run=1] [--sleep=1] [-v]
+     */
+    protected function sync_beweb_images()
+    {
+        $limit = (int) $this->option('limit');
+        $ids = array_values(array_filter(array_map('intval', explode(',', (string) $this->option('ids')))));
+        $force = (bool) $this->option('force');
+        $dryRun = (bool) $this->option('dry-run');
+        $stats = array_fill_keys(['processed', 'copied', 'partial', 'files', 'deleted', 'kept', 'cleared', 'no_photos', 'failed', 'skipped'], 0);
+
+        $query = Db::table('quivi_poi_pois')
+            ->select('id', 'image_url')
+            ->where('source', 'like', 'BeWeb%')
+            ->whereNull('deleted_at')
+            ->orderBy('id');
+
+        if ($ids) {
+            $query->whereIn('id', $ids);
+        }
+
+        $this->output->writeln(sprintf(
+            'Syncing BeWeB photos from IIIF%s%s',
+            $dryRun ? ' (dry run: nothing is downloaded or changed)' : '',
+            $force ? ' (force)' : ''
+        ));
+
+        $lastId = max(0, (int) $this->option('from-id') - 1);
+        while (true) {
+            $rows = (clone $query)->where('id', '>', $lastId)->limit(100)->get();
+            if ($rows->isEmpty()) {
+                break;
+            }
+
+            $done = $force ? [] : $this->bewebDonePoiIds($rows);
+
+            foreach ($rows as $row) {
+                if ($limit > 0 && $stats['processed'] >= $limit) {
+                    break 2;
+                }
+
+                $lastId = (int) $row->id;
+                if (isset($done[$lastId])) {
+                    $stats['skipped']++;
+                    continue;
+                }
+
+                $stats['processed']++;
+
+                try {
+                    $poi = Poi::find($lastId);
+                    $result = $poi
+                        ? $this->syncBewebPoiImages($poi, $dryRun)
+                        : ['status' => 'failed', 'reason' => 'POI not found'];
+                } catch (Throwable $e) {
+                    $result = ['status' => 'failed', 'reason' => $e->getMessage()];
+                }
+
+                $stats[$result['status']]++;
+                $stats['files'] += $result['files'] ?? 0;
+                $stats['deleted'] += $result['deleted'] ?? 0;
+
+                // Always shown: these POIs can be done again with --ids=... --force=1
+                if (in_array($result['status'], ['failed', 'partial'], true)) {
+                    $this->output->writeln(sprintf('  %s #%d: %s', $result['status'], $lastId, $result['reason'] ?? ''));
+                } elseif ($this->isImageSyncVerbose()) {
+                    $this->output->writeln(sprintf(
+                        '  #%d %s%s',
+                        $lastId,
+                        $result['status'],
+                        isset($result['files']) ? sprintf(' files=%d deleted=%d', $result['files'], $result['deleted'] ?? 0) : ''
+                    ));
+                }
+
+                if ($stats['processed'] % 50 === 0) {
+                    $this->output->writeln($this->bewebStatsLine($stats, $lastId));
+                }
+            }
+        }
+
+        $this->output->writeln('BeWeB photo sync completed. ' . $this->bewebStatsLine($stats, $lastId));
+    }
+
+    protected function bewebStatsLine(array $stats, $lastId)
+    {
+        $parts = [];
+        foreach ($stats as $name => $value) {
+            $parts[] = $name . '=' . $value;
+        }
+
+        return implode(' ', $parts) . ' last_id=' . $lastId;
+    }
+
+    /**
+     * POIs of $rows with nothing left to do: photos already copied from IIIF, or no
+     * photo and no link (a previous run found none in the manifest).
+     *
+     * @return array POI id => true
+     */
+    protected function bewebDonePoiIds($rows)
+    {
+        $files = Db::table('system_files')
+            ->where('attachment_type', (new Poi)->getMorphClass())
+            ->whereIn('attachment_id', $rows->pluck('id')->map(fn($id) => (string) $id)->all())
+            ->whereIn('field', ['image', 'gallery'])
+            ->select('attachment_id', 'metadata')
+            ->get();
+
+        $withFiles = [];
+        $done = [];
+        foreach ($files as $file) {
+            $withFiles[(int) $file->attachment_id] = true;
+            if ($this->isBewebCopyMetadata($file->metadata)) {
+                $done[(int) $file->attachment_id] = true;
+            }
+        }
+
+        foreach ($rows as $row) {
+            if (!isset($withFiles[(int) $row->id]) && trim((string) $row->image_url) === '') {
+                $done[(int) $row->id] = true;
+            }
+        }
+
+        return $done;
+    }
+
+    protected function isBewebCopyMetadata($metadata)
+    {
+        $metadata = is_string($metadata) ? json_decode($metadata, true) : $metadata;
+
+        return is_array($metadata) && ($metadata['source']['type'] ?? null) === self::BEWEB_FILE_SOURCE;
+    }
+
+    /**
+     * Copy made from a link of the source: by this sync, or by sync_imageurls from a
+     * VisualizzaImmagine.do link. Files uploaded in other ways are never deleted.
+     */
+    protected function isBewebSourceCopy(SystemFile $file)
+    {
+        return $this->isBewebCopyMetadata($file->metadata)
+            || strtolower((string) $file->file_name) === 'visualizzaimmagine.jpg';
+    }
+
+    /**
+     * @return array status (copied, partial, kept, cleared, no_photos, failed),
+     *     files created, files deleted, reason
+     */
+    protected function syncBewebPoiImages(Poi $poi, $dryRun = false)
+    {
+        $bewebId = $this->bewebId($poi);
+        if (!$bewebId) {
+            return ['status' => 'failed', 'reason' => 'BeWeB id not found'];
+        }
+
+        $manifestUrl = sprintf(self::BEWEB_MANIFEST_URL, rawurlencode($bewebId));
+        $manifest = $this->fetchBewebManifest($manifestUrl);
+        if (!$manifest['ok']) {
+            return ['status' => 'failed', 'reason' => 'manifest: ' . $manifest['reason']];
+        }
+
+        $files = SystemFile::where('attachment_type', $poi->getMorphClass())
+            ->where('attachment_id', (string) $poi->id)
+            ->whereIn('field', ['image', 'gallery'])
+            ->orderBy('id')
+            ->get();
+        $images = $manifest['images'];
+
+        if (!$images) {
+            // Copies of photos that the manifest doesn't list: they work, they stay
+            if ($files->isNotEmpty()) {
+                return ['status' => 'kept'];
+            }
+
+            if (stripos((string) $poi->image_url, 'beweb.chiesacattolica.it') === false) {
+                return ['status' => 'no_photos'];
+            }
+
+            if (!$dryRun) {
+                Db::table('quivi_poi_pois')->where('id', $poi->id)->update(['image_url' => null]);
+            }
+
+            return ['status' => 'cleared'];
+        }
+
+        if ($dryRun) {
+            return ['status' => 'copied', 'files' => count($images), 'deleted' => 0];
+        }
+
+        // A cover uploaded in other ways stays: then the first photo goes in the gallery
+        $covers = $files->where('field', 'image');
+        $replaceCover = $covers->every(fn($file) => $this->isBewebSourceCopy($file));
+        $credits = $this->bewebCredits($manifest['data'], $manifestUrl);
+
+        $created = [];
+        $errors = [];
+        foreach ($images as $number => $image) {
+            $field = $number === 1 && $replaceCover ? 'image' : 'gallery';
+            $result = $this->copyBewebImage($poi, $image, $number, $field, $credits, $manifestUrl);
+            if ($result['ok']) {
+                $created[] = $result['file'];
+            } else {
+                $errors[] = 'photo ' . $number . ': ' . $result['reason'];
+            }
+        }
+
+        if (!$created) {
+            return ['status' => 'failed', 'reason' => implode('; ', array_slice($errors, 0, 3))];
+        }
+
+        // The old copies go only now that the new ones are saved
+        $coverCreated = collect($created)->contains(fn($file) => $file->field === 'image');
+        $deleted = 0;
+        foreach ($files as $file) {
+            if (($file->field === 'gallery' || $coverCreated) && $this->isBewebSourceCopy($file)) {
+                $file->delete();
+                $deleted++;
+            }
+        }
+
+        // The working link of the cover instead of VisualizzaImmagine.do
+        if ($coverCreated && isset($images[1]) && stripos((string) $poi->image_url, 'beweb.chiesacattolica.it') !== false) {
+            Db::table('quivi_poi_pois')->where('id', $poi->id)->update(['image_url' => $images[1]['url']]);
+        }
+
+        return [
+            'status' => $errors ? 'partial' : 'copied',
+            'files' => count($created),
+            'deleted' => $deleted,
+            'reason' => implode('; ', array_slice($errors, 0, 3)),
+        ];
+    }
+
+    protected function bewebId(Poi $poi)
+    {
+        $raw = $poi->getRawDataArray() ?: [];
+        $id = trim((string) ($raw['beweb_id'] ?? ''));
+        if ($id !== '' && ctype_digit($id)) {
+            return $id;
+        }
+
+        foreach ([$poi->id_opendata, $poi->code, $raw['uri'] ?? null] as $value) {
+            if (preg_match('~edificio[/-](\d+)~', (string) $value, $matches)) {
+                return $matches[1];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Runs a request to BeWeB at least --sleep seconds after the end of the previous one.
+     */
+    protected function bewebRequest(callable $request)
+    {
+        $sleep = $this->option('sleep');
+        $sleep = $sleep === null || $sleep === '' ? 1.0 : max(0.0, (float) $sleep);
+
+        if ($this->bewebLastRequestAt !== null) {
+            $wait = $this->bewebLastRequestAt + $sleep - microtime(true);
+            if ($wait > 0) {
+                usleep((int) round($wait * 1000000));
+            }
+        }
+
+        try {
+            return $request();
+        } finally {
+            $this->bewebLastRequestAt = microtime(true);
+        }
+    }
+
+    /**
+     * Photos of a IIIF (Presentation 2) manifest, numbered from 1 in its order.
+     * A manifest that doesn't exist (404) has no photos.
+     *
+     * @return array ok, data (the manifest), images: number => url, caption
+     */
+    protected function fetchBewebManifest($url)
+    {
+        $response = $this->bewebRequest(function () use ($url) {
+            $ch = curl_init($url);
+            curl_setopt_array($ch, [
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_FOLLOWLOCATION => true,
+                CURLOPT_MAXREDIRS => 3,
+                CURLOPT_CONNECTTIMEOUT => 10,
+                CURLOPT_TIMEOUT => 30,
+                CURLOPT_USERAGENT => 'LiveMuseum POI image sync/1.0',
+                CURLOPT_HTTPHEADER => ['Accept: application/json'],
+            ]);
+            $body = curl_exec($ch);
+            $status = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            $error = curl_error($ch);
+            curl_close($ch);
+
+            return compact('body', 'status', 'error');
+        });
+
+        if ($response['status'] === 404) {
+            return ['ok' => true, 'data' => [], 'images' => []];
+        }
+
+        if ($response['body'] === false || $response['status'] < 200 || $response['status'] >= 300) {
+            return ['ok' => false, 'reason' => $response['error'] ?: 'HTTP ' . $response['status']];
+        }
+
+        $data = json_decode($response['body'], true);
+        if (!is_array($data)) {
+            return ['ok' => false, 'reason' => 'not JSON'];
+        }
+
+        $images = [];
+        foreach ($data['sequences'][0]['canvases'] ?? [] as $canvas) {
+            $url = $this->iiifImageUrl($canvas['images'][0]['resource'] ?? null);
+            if ($url) {
+                $images[count($images) + 1] = [
+                    'url' => $url['full'],
+                    'download' => $url['download'],
+                    'service' => $url['service'],
+                    'caption' => $this->iiifCaption($canvas),
+                ];
+            }
+        }
+
+        return ['ok' => true, 'data' => $data, 'images' => $images];
+    }
+
+    /**
+     * URL of the whole image, and of the one to download: not larger than
+     * POI_IMAGE_RESIZE_MAX_DIMENSION, asked to the IIIF Image API.
+     */
+    protected function iiifImageUrl($resource)
+    {
+        if (!is_array($resource)) {
+            return null;
+        }
+
+        $service = rtrim((string) ($resource['service']['@id'] ?? ''), '/');
+        $full = (string) ($resource['@id'] ?? '');
+        if ($full === '' && $service !== '') {
+            $full = $service . '/full/full/0/default.jpg';
+        }
+
+        if (!$this->isDownloadableImageUrl($full)) {
+            return null;
+        }
+
+        $download = $full;
+        $width = (int) ($resource['width'] ?? 0);
+        $height = (int) ($resource['height'] ?? 0);
+        $max = $this->imageResizeMaxDimension();
+
+        if ($service !== '' && max($width, $height) > $max) {
+            $size = $width >= $height ? $max . ',' : ',' . $max;
+            $download = $service . '/full/' . $size . '/0/default.jpg';
+        }
+
+        return ['full' => $full, 'download' => $download, 'service' => $service ?: null];
+    }
+
+    /**
+     * Caption of a photo, if the manifest has one: BeWeB labels them only "p. 1", "p. 2".
+     */
+    protected function iiifCaption(array $canvas)
+    {
+        $candidates = [$canvas['label'] ?? null, $canvas['description'] ?? null];
+        foreach ($canvas['metadata'] ?? [] as $item) {
+            $label = strtolower((string) $this->iiifText($item['label'] ?? null));
+            if (in_array($label, ['didascalia', 'descrizione', 'titolo', 'soggetto', 'caption', 'description', 'title'], true)) {
+                $candidates[] = $item['value'] ?? null;
+            }
+        }
+
+        foreach ($candidates as $candidate) {
+            $text = $this->iiifText($candidate);
+            if ($text !== null && !preg_match('/^(p|pag|page|img|immagine|foto)?\.?\s*\d+$/i', $text)) {
+                return Str::limit($text, 250, '…');
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Origin and copyright of the photos of a manifest, as plain text: attribution,
+     * metadata (provenance, rights of use, record) and the manifest itself.
+     */
+    protected function bewebCredits(array $manifest, $manifestUrl)
+    {
+        $lines = [];
+
+        if ($attribution = $this->iiifText($manifest['attribution'] ?? null)) {
+            $lines[] = 'Fonte: ' . $attribution;
+        }
+
+        foreach ($manifest['metadata'] ?? [] as $item) {
+            $label = $this->iiifText($item['label'] ?? null);
+            $value = $this->iiifText($item['value'] ?? null);
+            // The title is the POI's, the date is not about the rights
+            if ($label && $value && !in_array(strtolower($label), ['titolo', 'data di pubblicazione'], true)) {
+                $lines[] = $label . ': ' . $value;
+            }
+        }
+
+        // BeWeB puts its home page here: shown only without a license in the metadata
+        $license = $this->iiifText($manifest['license'] ?? null);
+        if ($license && stripos(implode("\n", $lines), 'licen') === false) {
+            $lines[] = 'Licenza: ' . $license;
+        }
+
+        $lines[] = 'Manifest IIIF: ' . $manifestUrl;
+
+        return implode("\n", $lines);
+    }
+
+    /**
+     * Plain text of a IIIF value (string, list, or {"@value"}): links as "text (url)".
+     */
+    protected function iiifText($value)
+    {
+        if (is_array($value)) {
+            if (isset($value['@value'])) {
+                return $this->iiifText($value['@value']);
+            }
+
+            foreach ($value as $item) {
+                $text = $this->iiifText($item);
+                if ($text !== null) {
+                    return $text;
+                }
+            }
+
+            return null;
+        }
+
+        if (!is_scalar($value)) {
+            return null;
+        }
+
+        $html = preg_replace_callback('~<a\s[^>]*href=["\']([^"\']+)["\'][^>]*>(.*?)</a>~is', function ($matches) {
+            $text = trim(strip_tags($matches[2]));
+            $url = html_entity_decode($matches[1], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+            return $text === '' || $text === $url ? $url : $text . ' (' . $url . ')';
+        }, (string) $value);
+
+        $text = html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $text = trim(preg_replace('/\s+/u', ' ', $text));
+
+        return $text === '' ? null : $text;
+    }
+
+    /**
+     * Downloads photo $number of the manifest and saves it as a file of the POI.
+     *
+     * @return array ok, file or reason
+     */
+    protected function copyBewebImage(Poi $poi, array $image, $number, $field, $credits, $manifestUrl)
+    {
+        $download = $this->bewebRequest(fn() => $this->downloadImageUrl($image['download']));
+        if (!$download['ok']) {
+            return $download;
+        }
+
+        $tempPath = $download['path'];
+
+        try {
+            $info = $this->downloadedImageInfo($tempPath, $download['content_type']);
+            if (!$info['ok']) {
+                return $info;
+            }
+
+            $prepared = $this->prepareDownloadedImageForAttach($tempPath, $info);
+            if (!$prepared['ok']) {
+                return $prepared;
+            }
+
+            if ($prepared['changed']) {
+                $info = $this->downloadedImageInfo($tempPath, null);
+                if (!$info['ok']) {
+                    return $info;
+                }
+            }
+
+            $name = Str::slug($poi->title ?: 'poi-' . $poi->id) ?: 'poi-' . $poi->id;
+
+            $file = new SystemFile;
+            $file->is_public = true;
+            $file->fromFile($tempPath, substr($name, 0, 170) . '-' . $number . '.' . $info['extension']);
+            $file->title = $image['caption'];
+            $file->description = $credits;
+            $file->sort_order = $number;
+            $file->metadata = [
+                'source' => [
+                    'type' => self::BEWEB_FILE_SOURCE,
+                    'manifest' => $manifestUrl,
+                    'image' => $image['url'],
+                    // Position in the manifest: the API keeps the picture ids with it
+                    'number' => $number,
+                    'copied_at' => Carbon::now()->toIso8601String(),
+                ],
+            ];
+            // Not $poi->image()->add(): it would delete the old cover without its file
+            $file->attachment_type = $poi->getMorphClass();
+            $file->attachment_id = (string) $poi->id;
+            $file->field = $field;
+            $file->save();
+
+            return ['ok' => true, 'file' => $file];
+        } finally {
+            if (is_file($tempPath)) {
+                @unlink($tempPath);
+            }
+        }
+    }
+
     protected function sync_none(){}
 
 
@@ -227,6 +777,11 @@ class Sync extends Command
             ['all', null, InputOption::VALUE_OPTIONAL, 'sync all (optional)', null],
             ['filename', null, InputOption::VALUE_OPTIONAL, 'get file name'],
             ['limit', null, InputOption::VALUE_OPTIONAL, 'limit imported records per file', null],
+            ['ids', null, InputOption::VALUE_OPTIONAL, 'beweb_images: only these POI ids (comma separated)', null],
+            ['from-id', null, InputOption::VALUE_OPTIONAL, 'beweb_images: start from this POI id', null],
+            ['force', null, InputOption::VALUE_OPTIONAL, 'beweb_images: copy again the POIs already done', null],
+            ['dry-run', null, InputOption::VALUE_OPTIONAL, 'beweb_images: read the manifests, change nothing', null],
+            ['sleep', null, InputOption::VALUE_OPTIONAL, 'beweb_images: seconds between two requests to BeWeB (default 1)', null],
         ];
     }
 

@@ -65,6 +65,9 @@ export interface Picture {
   picture: string
   created_at: string        // ISO 8601
   caption: string | null
+  // Catalogue photos only: origin and copyright (licence, links), plain text with
+  // line breaks, to show with the photo. null for the uploads of the users
+  credits: string | null
   exif_lat: number | null
   exif_lng: number | null
   likes_num: number

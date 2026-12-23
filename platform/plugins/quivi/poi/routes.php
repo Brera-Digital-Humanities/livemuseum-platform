@@ -201,26 +201,30 @@ function lmPoiSelectedColumns()
             WHERE poi_id = quivi_poi_pois.id AND deleted_at IS NULL) AS stored_pictures_count')
         : Db::raw('0 AS stored_pictures_count');
 
-    return array_merge($columns, lmPoiImageAttachmentColumns());
+    $columns[] = lmPoiFilesColumn();
+
+    return $columns;
 }
 
-function lmPoiImageAttachmentColumns()
+/**
+ * Cover ("image") and gallery of the POI with caption, credits and metadata, as a JSON
+ * array: read by lmPoiFiles().
+ */
+function lmPoiFilesColumn()
 {
     $attachmentType = str_replace(["\\", "'"], ["\\\\", "''"], (new PoiModel)->getMorphClass());
-    // attachment_id is a varchar: comparing it with the integer id skips its index
-    // (~47k rows read per subquery, 5 subqueries per POI). CONCAT() turns the id
-    // into a string that takes the column's collation, so the index is used.
-    $attachmentWhere = "attachment_type = '" . $attachmentType . "'"
-        . " AND attachment_id = CONCAT(quivi_poi_pois.id)"
-        . " AND field = 'image'";
 
-    return [
-        Db::raw("(SELECT id FROM system_files WHERE {$attachmentWhere} ORDER BY id DESC LIMIT 1) AS attached_image_id"),
-        Db::raw("(SELECT disk_name FROM system_files WHERE {$attachmentWhere} ORDER BY id DESC LIMIT 1) AS attached_image_disk_name"),
-        Db::raw("(SELECT file_name FROM system_files WHERE {$attachmentWhere} ORDER BY id DESC LIMIT 1) AS attached_image_file_name"),
-        Db::raw("(SELECT content_type FROM system_files WHERE {$attachmentWhere} ORDER BY id DESC LIMIT 1) AS attached_image_content_type"),
-        Db::raw("(SELECT is_public FROM system_files WHERE {$attachmentWhere} ORDER BY id DESC LIMIT 1) AS attached_image_is_public"),
-    ];
+    // attachment_id is a varchar: comparing it with the integer id skips its index
+    // (~47k rows read per POI). CONCAT() turns the id into a string that takes the
+    // column's collation, so the index is used.
+    return Db::raw("(SELECT JSON_ARRAYAGG(JSON_OBJECT(
+        'id', id, 'field', field, 'disk_name', disk_name, 'file_name', file_name,
+        'content_type', content_type, 'is_public', is_public, 'sort_order', sort_order,
+        'title', title, 'description', description, 'metadata', metadata
+    )) FROM system_files
+        WHERE attachment_type = '{$attachmentType}'
+        AND attachment_id = CONCAT(quivi_poi_pois.id)
+        AND field IN ('image', 'gallery')) AS poi_files");
 }
 
 function lmPoiBaseQuery()
@@ -369,23 +373,9 @@ function lmPoiPlaceholderImageUrl(int $poiId): string
 
 function lmPoiAttachedImageUrl($row)
 {
-    if (
-        !isset($row->attached_image_id, $row->attached_image_disk_name)
-        || empty($row->attached_image_id)
-        || empty($row->attached_image_disk_name)
-    ) {
-        return null;
-    }
+    $cover = lmPoiFiles($row)['cover'];
 
-    $file = (new SystemFile)->newFromBuilder([
-        'id' => (int) $row->attached_image_id,
-        'disk_name' => $row->attached_image_disk_name,
-        'file_name' => ($row->attached_image_file_name ?? null) ?: $row->attached_image_disk_name,
-        'content_type' => ($row->attached_image_content_type ?? null) ?: 'image/jpeg',
-        'is_public' => isset($row->attached_image_is_public) ? (bool) $row->attached_image_is_public : true,
-    ]);
-
-    return lmPictureSystemFileUrl($file);
+    return $cover ? lmPoiFileUrl($cover) : null;
 }
 
 function lmPoiServices($categoryName)
@@ -1250,6 +1240,8 @@ function lmPictureResponse($row, $includePoi = false, $includeRelated = true, $p
         'user' => lmPublicUser($row->user_id),
         'picture' => (string) $row->picture,
         'caption' => lmPoiText($row->caption ?? null),
+        // Only the photos of the catalogue have credits
+        'credits' => null,
         'exif_lat' => $row->exif_lat !== null ? (float) $row->exif_lat : null,
         'exif_lng' => $row->exif_lng !== null ? (float) $row->exif_lng : null,
         'created_at' => $row->created_at ? date('c', strtotime($row->created_at)) : null,
@@ -1547,29 +1539,132 @@ function lmPoiRawImages(array $rawData)
 }
 
 /**
- * All the source images of a POI, cover first: its gallery when it has no uploads.
- * The keys are the positions in the gallery, which give the picture ids
- * (lmPoiFallbackPictureId): they can have gaps, keep them when slicing.
+ * Files attached to the POI (column poi_files): the cover, the last one in "image",
+ * and the gallery in its order.
+ *
+ * @return array{cover: ?array, gallery: array}
  */
-function lmPoiGalleryFallbackUrls($row, string $imageUrl): array
+function lmPoiFiles($row): array
 {
-    $rawData = lmPoiJsonDecode($row->gallery_image_data ?? null) ?: [];
-    $images = lmPoiRawImages($rawData);
-    if ($imageUrl !== lmPoiPlaceholderImageUrl((int) $row->id)) {
-        array_unshift($images, $imageUrl);
+    $cover = null;
+    $gallery = [];
+
+    foreach ((array) lmPoiJsonDecode($row->poi_files ?? null) as $file) {
+        if (!is_array($file) || empty($file['id']) || empty($file['disk_name'])) {
+            continue;
+        }
+
+        $file['metadata'] = lmPoiJsonDecode($file['metadata'] ?? null) ?: [];
+
+        if (($file['field'] ?? null) === 'image') {
+            if (!$cover || (int) $file['id'] > (int) $cover['id']) {
+                $cover = $file;
+            }
+        } elseif (($file['field'] ?? null) === 'gallery') {
+            $gallery[] = $file;
+        }
     }
 
-    $images = array_values(array_unique($images));
+    usort($gallery, fn($a, $b) => [(int) $a['sort_order'], (int) $a['id']] <=> [(int) $b['sort_order'], (int) $b['id']]);
+
+    return ['cover' => $cover, 'gallery' => $gallery];
+}
+
+function lmPoiFileUrl(array $file): string
+{
+    return lmPictureSystemFileUrl((new SystemFile)->newFromBuilder([
+        'id' => (int) $file['id'],
+        'disk_name' => $file['disk_name'],
+        'file_name' => ($file['file_name'] ?? null) ?: $file['disk_name'],
+        'content_type' => ($file['content_type'] ?? null) ?: 'image/jpeg',
+        'is_public' => isset($file['is_public']) ? (bool) $file['is_public'] : true,
+    ]));
+}
+
+/**
+ * A photo of the gallery: caption and credits come from the title and the description
+ * of its file.
+ */
+function lmPoiGalleryItem(string $url, ?array $file = null): array
+{
+    return [
+        'url' => $url,
+        'caption' => lmPoiText($file['title'] ?? null),
+        'credits' => lmPoiText($file['description'] ?? null),
+    ];
+}
+
+/**
+ * The gallery of a POI, cover first, shown when it has no uploads:
+ * position => lmPoiGalleryItem. The positions give the picture ids
+ * (lmPoiFallbackPictureId): they can have gaps, keep them when slicing.
+ *
+ * Photos copied from the source (console/Sync.php beweb_images, metadata "source" of
+ * the file) replace its links, which can be broken: then only the files are shown.
+ * A copied photo keeps the position of the link it replaces (metadata
+ * source.number, 1 = the cover at position 0), so its picture id does not change.
+ */
+function lmPoiGallery($row, string $imageUrl): array
+{
+    $files = lmPoiFiles($row);
+    $hasCover = $imageUrl !== lmPoiPlaceholderImageUrl((int) $row->id);
+    $cover = lmPoiGalleryItem($imageUrl, $files['cover']);
+
+    $copied = !empty($files['cover']['metadata']['source']);
+    foreach ($files['gallery'] as $file) {
+        $copied = $copied || !empty($file['metadata']['source']);
+    }
+
+    if ($copied || $files['gallery']) {
+        $images = $hasCover ? [0 => $cover] : [];
+        $others = [];
+
+        foreach ($files['gallery'] as $file) {
+            $number = (int) ($file['metadata']['source']['number'] ?? 0);
+            if ($number >= 1 && $number < 1000 && !isset($images[$number])) {
+                $images[$number] = lmPoiGalleryItem(lmPoiFileUrl($file), $file);
+            } else {
+                $others[] = $file;
+            }
+        }
+
+        // Photos added in other ways go after
+        foreach ($others as $file) {
+            $images[$images ? max(array_keys($images)) + 1 : 0] = lmPoiGalleryItem(lmPoiFileUrl($file), $file);
+        }
+
+        ksort($images);
+
+        return $images;
+    }
+
+    $rawData = lmPoiJsonDecode($row->gallery_image_data ?? null) ?: [];
+    // image_url comes from the cover link of the source: when it was emptied (a broken
+    // link, e.g. by console/Sync.php beweb_images), that link is not shown either
+    if (lmPoiText($row->image_url ?? null) === null) {
+        unset($rawData['immagine'], $rawData['immagine_commons']);
+    }
+    $urls = lmPoiRawImages($rawData);
+    if ($hasCover) {
+        array_unshift($urls, $imageUrl);
+    }
+
+    $urls = array_values(array_unique($urls));
 
     // The attached cover is the copy that the POI sync downloaded from image_url
     // (console/Sync.php is the only code that attaches it), so the source image is
     // the same photo. It is removed without shifting the following positions.
-    if (!empty($row->attached_image_id) && ($copied = lmPoiText($row->image_url ?? null))) {
-        foreach (array_keys($images, $copied, true) as $index) {
+    if ($files['cover'] && ($copiedUrl = lmPoiText($row->image_url ?? null))) {
+        foreach (array_keys($urls, $copiedUrl, true) as $index) {
             if ($index > 0) {
-                unset($images[$index]);
+                unset($urls[$index]);
             }
         }
+    }
+
+    $images = [];
+    foreach ($urls as $index => $url) {
+        $images[$index] = $hasCover && $index === 0 ? $cover : lmPoiGalleryItem($url);
     }
 
     return $images;
@@ -1605,7 +1700,7 @@ function lmPoiFallbackPicturePosition(int $pictureId): array
 /**
  * Nobody uploaded them, so they have no user.
  *
- * @param array $images position in the gallery (from 0) => URL
+ * @param array $images position in the gallery (from 0) => lmPoiGalleryItem
  */
 function lmPoiFallbackPictures(int $poiId, array $images, bool $compact = false): array
 {
@@ -1618,9 +1713,11 @@ function lmPoiFallbackPictures(int $poiId, array $images, bool $compact = false)
             'id' => $id,
             'poi_id' => $poiId,
             'user' => null,
-            'picture' => $image,
+            'picture' => $image['url'],
             'created_at' => date('c', strtotime('-' . (($poiId + $index) % 20) . ' days')),
-            'caption' => null,
+            'caption' => $image['caption'],
+            // Origin and copyright of a photo of the catalogue (plain text, can have lines)
+            'credits' => $image['credits'],
             'exif_lat' => null,
             'exif_lng' => null,
             'likes_num' => lmPictureLikesNum($id),
@@ -1648,7 +1745,7 @@ function lmPoiResponse($row, array $options = [])
     $slug = PoiModel::publicSlug($row);
     $imageUrl = lmPoiImageUrl($row);
     $storedPictures = (int) $row->stored_pictures_count;
-    $fallbackUrls = lmPoiGalleryFallbackUrls($row, $imageUrl);
+    $gallery = lmPoiGallery($row, $imageUrl);
 
     $poi = [
         'id' => (int) $row->id,
@@ -1679,7 +1776,7 @@ function lmPoiResponse($row, array $options = [])
         'related_links' => lmPoiLinks($row->related_links ?? null, 'label'),
         'external_links' => lmPoiLinks($row->external_links ?? null, 'label'),
         'services' => lmPoiServices($category['name_it']),
-        'num_pictures' => $storedPictures ?: count($fallbackUrls),
+        'num_pictures' => $storedPictures ?: count($gallery),
         'num_likes' => lmPoiMetric($row->id, 60, 1800),
         'num_bookmarks' => lmPoiBookmarksNum($row->id, lmPoiMetric($row->id, 10, 400)),
         'num_comments' => lmCommentsNum('poi', $row->id),
@@ -1705,7 +1802,7 @@ function lmPoiResponse($row, array $options = [])
         $pictureLimit = $compact ? 1 : ($options['pictures_limit'] ?? 2);
         $pictures = !$compact && $storedPictures > 0
             ? lmPictureResponses(lmStoredPicturesForPoi($poi['id'], $pictureLimit), false, true)
-            : lmPoiFallbackPictures($poi['id'], array_slice($fallbackUrls, 0, $pictureLimit, true), $compact);
+            : lmPoiFallbackPictures($poi['id'], array_slice($gallery, 0, $pictureLimit, true), $compact);
         $poi['last_picture'] = $pictures[0] ?? null;
         $poi['pictures'] = $pictures;
         // There are no likes on the POIs, only on their photos and comments
@@ -1775,7 +1872,7 @@ function lmPoiSummary($row)
         'lat'           => $row->lat !== null ? (float) $row->lat : null,
         'lng'           => $row->lng !== null ? (float) $row->lng : null,
         'image_url'     => $imageUrl,
-        'num_pictures'  => (int) $row->stored_pictures_count ?: count(lmPoiGalleryFallbackUrls($row, $imageUrl)),
+        'num_pictures'  => (int) $row->stored_pictures_count ?: count(lmPoiGallery($row, $imageUrl)),
         'num_likes'     => lmPoiMetric($row->id, 60, 1800),
         'num_bookmarks' => lmPoiBookmarksNum($row->id, lmPoiMetric($row->id, 10, 400)),
         'num_comments'  => lmCommentsNum('poi', $row->id),
@@ -2385,7 +2482,7 @@ function lmMockPicture($id)
 
         // With uploads, the gallery no longer shows the source images
         $images = $row && !(int) $row->stored_pictures_count
-            ? lmPoiGalleryFallbackUrls($row, lmPoiImageUrl($row))
+            ? lmPoiGallery($row, lmPoiImageUrl($row))
             : [];
 
         if (isset($images[$index]) && lmPoiFallbackPictureId($poiId, $index) === (int) $id) {
@@ -3138,7 +3235,7 @@ Route::group(['prefix' => 'api/v1/pois'], function () {
             $rows = $q->orderByDesc('created_at')->orderByDesc('id')->limit($perPage)->offset($offset)->get();
             $items = lmPictureResponses($rows, false, true);
         } else {
-            $images = lmPoiGalleryFallbackUrls($poi, lmPoiImageUrl($poi));
+            $images = lmPoiGallery($poi, lmPoiImageUrl($poi));
             $total = count($images);
 
             if ($sortByLikes) {

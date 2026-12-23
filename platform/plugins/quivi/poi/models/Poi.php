@@ -71,6 +71,11 @@ class Poi extends Model
     public $attachOne = [
         'image' => ['System\Models\File', 'delete' => true],
     ];
+    public $attachMany = [
+        // Other photos of the source catalogue, copied by console/Sync.php beweb_images:
+        // metadata "source" says where they come from (see lmPoiGallery in routes.php)
+        'gallery' => ['System\Models\File', 'delete' => true],
+    ];
     public $belongsTo = [
         // CSV import batch that created the POI (null for synced/app/manual POIs)
         'import' => [\Quivi\Poi\Models\PoiImport::class, 'key' => 'import_id'],

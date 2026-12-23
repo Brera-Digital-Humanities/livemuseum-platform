@@ -1926,7 +1926,7 @@
                 "view"
               ]
             },
-            "description": "POI detail by id or slug. The pictures array contains the first 10 gallery photos; load the others from /pois/{id|slug}/pictures (List POI pictures). For an empty gallery, pictures is empty and last_picture is null. Includes the place data (website, social_links, related_links, external_links, opening_days_info, opening_hours_info, tickets_info, booking_info, guided_tour_info) and `story`: the published editorial sheet ({title, author, abstract, cover_image_url, cover_caption, tags[], blocks[], sources, photo_sources}) or null. Every POI object (lists too) has `story_updated_at`: last change of the sheet visible in the API (ISO 8601 or null), to know when to reload the detail. Block types: heading, subheading, paragraph, image, gallery, media_text, quote, table. See docs/api.html."
+            "description": "POI detail by id or slug. The pictures array contains the first 10 gallery photos; load the others from /pois/{id|slug}/pictures (List POI pictures). For an empty gallery, pictures is empty and last_picture is null. Includes the place data (website, social_links, related_links, external_links, opening_days_info, opening_hours_info, tickets_info, booking_info, guided_tour_info) and `story`: the published editorial sheet ({title, author, abstract, cover_image_url, cover_caption, tags[], blocks[], sources, photo_sources}) or null. Catalogue photos in `pictures` have `credits`: origin and copyright (licence, links) as plain text with line breaks, null for the uploads of the users; `caption` when the source has one. Every POI object (lists too) has `story_updated_at`: last change of the sheet visible in the API (ISO 8601 or null), to know when to reload the detail. Block types: heading, subheading, paragraph, image, gallery, media_text, quote, table. See docs/api.html."
           },
           "response": []
         },
@@ -1995,7 +1995,7 @@
                 "view"
               ]
             },
-            "description": "POI detail by id or slug. Includes the place data (website, social_links, related_links, external_links, opening_days_info, opening_hours_info, tickets_info, booking_info, guided_tour_info) and `story`: the published editorial sheet ({title, author, abstract, cover_image_url, cover_caption, tags[], blocks[], sources, photo_sources}) or null. Every POI object (lists too) has `story_updated_at`: last change of the sheet visible in the API (ISO 8601 or null), to know when to reload the detail. Block types: heading, subheading, paragraph, image, gallery, media_text, quote, table. See docs/api.html."
+            "description": "POI detail by id or slug. Includes the place data (website, social_links, related_links, external_links, opening_days_info, opening_hours_info, tickets_info, booking_info, guided_tour_info) and `story`: the published editorial sheet ({title, author, abstract, cover_image_url, cover_caption, tags[], blocks[], sources, photo_sources}) or null. Catalogue photos in `pictures` have `credits`: origin and copyright (licence, links) as plain text with line breaks, null for the uploads of the users; `caption` when the source has one. Every POI object (lists too) has `story_updated_at`: last change of the sheet visible in the API (ISO 8601 or null), to know when to reload the detail. Block types: heading, subheading, paragraph, image, gallery, media_text, quote, table. See docs/api.html."
           },
           "response": []
         },
