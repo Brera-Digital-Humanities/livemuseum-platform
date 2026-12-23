@@ -404,6 +404,15 @@ class Poi extends Model
         ]);
     }
 
+    /**
+     * "Fonte" of the POIs (tab "Origine dati"): open data source, name of the CSV import,
+     * "App" for the users. Read from the poi_filter_origin_index alone.
+     */
+    public function getSourceFilterOptions()
+    {
+        return $this->distinctFilterOptions('source');
+    }
+
     public function getCategoryFilterOptions()
     {
         return $this->distinctFilterOptions('category_app');
@@ -431,6 +440,11 @@ class Poi extends Model
         return static::applyFilterValues($query, $this->getTable() . '.city', $values);
     }
 
+    public function scopeFilterSource($query, $values)
+    {
+        return static::applyFilterValues($query, $this->getTable() . '.source', $values);
+    }
+
     public function scopeFilterCategory($query, $values)
     {
         return static::applyFilterValues($query, $this->getTable() . '.category_app', $values);
@@ -444,8 +458,8 @@ class Poi extends Model
     public function getOriginFilterOptions()
     {
         return [
-            'user' => 'Inseriti dagli utenti',
-            'catalog' => 'Non inseriti dagli utenti',
+            'user' => 'Utenti',
+            'catalog' => 'Altre fonti',
         ];
     }
 

@@ -66,8 +66,14 @@ filter:
             modelClass: Quivi\Poi\Models\Poi
             conditions: scheda_type in (:filtered)
             options: getSchedaTypeOptions
-        origin:
+        source:
             label: Origine
+            type: group
+            modelClass: Quivi\Poi\Models\Poi
+            options: getSourceFilterOptions
+            scope: filterSource
+        origin:
+            label: Inseriti da
             type: group
             modelClass: Quivi\Poi\Models\Poi
             options: getOriginFilterOptions

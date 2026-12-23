@@ -96,3 +96,6 @@
 1.0.33:
     - 'Bookmarks saved in the demo collections move to real ones'
     - bookmark_demo_folders.php
+1.0.34:
+    - 'Index for the backend filter on the source of the POIs'
+    - poi_source_filter_index.php

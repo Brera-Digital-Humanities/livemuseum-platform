@@ -21,12 +21,8 @@ columns:
         label: Scheda
         type: partial
         path: $/quivi/poi/models/poi/_scheda_type_column.htm
-    _origin:
-        label: Origine
-        type: partial
-        path: $/quivi/poi/models/poi/_origin_column.htm
-        sortable: false
+    # "Fonte" of the tab "Origine dati"
     source:
-        label: Fonte
-        invisible: true
+        label: Origine
+        default: —
         sortable: false
